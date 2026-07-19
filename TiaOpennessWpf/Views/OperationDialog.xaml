@@ -1,0 +1,109 @@
+﻿<Window x:Class="TiaOpennessWpf.Views.OperationDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:TiaOpennessWpf.ViewModels"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        mc:Ignorable="d"
+        Title="操作"
+        Width="560" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" WindowStyle="None"
+        FontFamily="{DynamicResource AppFontFamily}"
+        Background="{DynamicResource ApplicationBackgroundBrush}"
+        d:DataContext="{d:DesignInstance vm:OperationDialogViewModel}">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="42" GlassFrameThickness="0" ResizeBorderThickness="0" UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
+
+    <Border BorderBrush="{DynamicResource StrokeStrongBrush}" BorderThickness="1" CornerRadius="10"
+            Background="{DynamicResource CardBackgroundBrush}">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="24" ShadowDepth="8" Opacity="0.30" Color="#000000" Direction="270" />
+        </Border.Effect>
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="42" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- 标题栏 -->
+            <Border Grid.Row="0" Background="{DynamicResource SidebarBackgroundBrush}"
+                    BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="0,0,0,1">
+                <Grid>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,0,0">
+                        <TextBlock Text="&#xE72E;" Style="{StaticResource FluentIconTextStyle}"
+                                   FontSize="{DynamicResource FontSizeMedium}" Margin="0,0,8,0" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource AccentBrush}" />
+                        <TextBlock Text="{Binding Title}" Style="{StaticResource DialogTitleStyle}" />
+                    </StackPanel>
+                    <Button Content="&#xE8BB;" FontSize="{DynamicResource FontSizeBody}" FontFamily="{StaticResource FluentIconFont}"
+                            Style="{StaticResource CaptionCloseButtonStyle}"
+                            Click="Close_Click" HorizontalAlignment="Right" Margin="0,0,6,0"
+                            WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="关闭对话框" />
+                </Grid>
+            </Border>
+
+            <!-- 内容区 -->
+            <Grid Grid.Row="1">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="24,20,24,20"
+                              MaxHeight="480">
+                    <StackPanel>
+                        <!-- 副标题 -->
+                        <TextBlock Text="{Binding Subtitle}" Style="{StaticResource HintTextStyle}"
+                                   Margin="0,0,0,16" TextWrapping="Wrap"
+                                   Visibility="{Binding Subtitle, Converter={StaticResource EmptyToCollapsed}}" />
+
+                        <!-- 动态字段列表 -->
+                        <ItemsControl ItemsSource="{Binding Fields}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:DialogField}">
+                                    <StackPanel Margin="0,0,0,14">
+                                        <TextBlock Text="{Binding Label}" Style="{StaticResource FieldLabelStyle}"
+                                                   Margin="0,0,0,4" />
+                                        <!-- 下拉选项 -->
+                                        <ComboBox ItemsSource="{Binding Options}"
+                                                  SelectedItem="{Binding Value}"
+                                                  Style="{StaticResource ModernComboBoxStyle}"
+                                                  Visibility="{Binding Options, Converter={StaticResource NullToCollapsed}}" />
+                                        <!-- 密码框 -->
+                                        <PasswordBox Margin="0,4,0,4"
+                                                     Visibility="{Binding IsPassword, Converter={StaticResource BoolToVisibleCollapsed}}"
+                                                     PasswordChanged="PwdBox_PasswordChanged" />
+                                        <!-- 普通文本框 -->
+                                        <TextBox Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}"
+                                                 Style="{StaticResource ConfigInputStyle}"
+                                                 Visibility="{Binding IsPassword, Converter={StaticResource InverseBoolToCollapsed}}" />
+                                        <!-- 提示 -->
+                                        <TextBlock Text="{Binding Hint}" Style="{StaticResource HintTextStyle}"
+                                                   Margin="0,4,0,0" TextWrapping="Wrap"
+                                                   Visibility="{Binding Hint, Converter={StaticResource EmptyToCollapsed}}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <!-- 错误提示 -->
+                        <Border Background="{DynamicResource StatusBadBrush}" CornerRadius="6"
+                                Padding="12,8" Margin="0,4,0,12"
+                                Visibility="{Binding ErrorText, Converter={StaticResource EmptyToCollapsed}}">
+                            <TextBlock Text="{Binding ErrorText}" Foreground="{DynamicResource TextOnAccentBrush}" FontSize="{DynamicResource FontSizeSmall}" TextWrapping="Wrap" />
+                        </Border>
+
+                        <!-- 按钮栏 -->
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
+                            <Button Content="取消" Style="{StaticResource SecondaryButtonStyle}"
+                                    Click="Cancel_Click" Margin="0,0,12,0" ToolTip="取消并关闭对话框" />
+                            <Button Content="执行" Style="{StaticResource PrimaryButtonStyle}"
+                                    Click="Execute_Click" ToolTip="执行当前操作" />
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- 弹窗内处理遮罩：绑定 OperationDialogViewModel.IsBusy -->
+                <ContentControl Template="{StaticResource BusyMaskTemplate}"
+                                Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibleCollapsed}}"
+                                Panel.ZIndex="100" />
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

@@ -1,0 +1,186 @@
+<UserControl x:Class="PlcHmi.Framework.UI.Views.DiagnosticsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Unloaded="DiagnosticsView_Unloaded">
+
+    <ScrollViewer x:Name="LayoutRoot" VerticalScrollBarVisibility="Auto"
+                  PanningMode="None">
+        <StackPanel Margin="16">
+
+            <!-- ===== 统计卡片行：PLC帧数 / 帧率 / 客户端 / 运行时长 ===== -->
+            <UniformGrid Columns="4" Rows="1" Margin="0,0,0,12">
+                <Border Style="{StaticResource CardStyle}" Margin="0,0,8,0">
+                    <StackPanel>
+                        <TextBlock Text="{Binding TotalFrames}" Style="{StaticResource StatValueTextStyle}" />
+                        <TextBlock Text="PLC 数据帧" Style="{StaticResource StatLabelTextStyle}" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource CardStyle}" Margin="4,0,8,0">
+                    <StackPanel>
+                        <TextBlock Text="{Binding FrameRate, StringFormat=N1}" Style="{StaticResource StatValueTextStyle}"
+                                   Foreground="{DynamicResource AccentBrush}" />
+                        <TextBlock Text="帧率(帧/秒)" Style="{StaticResource StatLabelTextStyle}" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource CardStyle}" Margin="4,0,8,0">
+                    <StackPanel>
+                        <TextBlock Text="{Binding ClientCount}" Style="{StaticResource StatValueTextStyle}"
+                                   Foreground="{DynamicResource AccentBrush}" />
+                        <TextBlock Text="在线客户端" Style="{StaticResource StatLabelTextStyle}" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource CardStyle}" Margin="4,0,0,0">
+                    <StackPanel>
+                        <TextBlock Text="{Binding UptimeText}" Style="{StaticResource StatValueTextStyle}"
+                                   FontSize="{DynamicResource FontSizeTitle}" />
+                        <TextBlock Text="运行时长" Style="{StaticResource StatLabelTextStyle}" />
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
+
+            <!-- ===== PLC 通信状态 ===== -->
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <TextBlock Text="PLC 通信状态" Style="{StaticResource PageTitleStyle}" Margin="0" />
+
+                    <Grid Margin="0,8,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="DiagLabel" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="DiagLabel" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <!-- 行0：连接状态 + 地址 -->
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="连接状态" Style="{StaticResource ConfigLabelStyle}" />
+                        <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal">
+                            <Ellipse Width="10" Height="10" Margin="0,0,6,0" VerticalAlignment="Center"
+                                     Fill="{Binding PlcConnected, Converter={StaticResource BoolToStatusBrush}}" />
+                            <TextBlock FontSize="{DynamicResource FontSizeBody}" VerticalAlignment="Center" FontWeight="SemiBold">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Text" Value="断开" />
+                                        <Setter Property="Foreground" Value="{DynamicResource StatusBadBrush}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding PlcConnected}" Value="True">
+                                                <Setter Property="Text" Value="已连接" />
+                                                <Setter Property="Foreground" Value="{DynamicResource StatusGoodBrush}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </StackPanel>
+                        <TextBlock Grid.Row="0" Grid.Column="2" Text="PLC 地址" Style="{StaticResource ConfigLabelStyle}" />
+                        <TextBlock Grid.Row="0" Grid.Column="3" Text="{Binding PlcAddress}" FontSize="{DynamicResource FontSizeBody}"
+                                   VerticalAlignment="Center" FontFamily="Consolas" />
+
+                        <!-- 行1：最近状态变化 + 帧总数 -->
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="状态变化" Style="{StaticResource ConfigLabelStyle}" />
+                        <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding PlcLastChangeText}" FontSize="{DynamicResource FontSizeBody}"
+                                   VerticalAlignment="Center" FontFamily="Consolas" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock Grid.Row="1" Grid.Column="2" Text="帧总数" Style="{StaticResource ConfigLabelStyle}" />
+                        <TextBlock Grid.Row="1" Grid.Column="3" Text="{Binding TotalFrames}" FontSize="{DynamicResource FontSizeBody}"
+                                   VerticalAlignment="Center" FontFamily="Consolas" FontWeight="SemiBold" />
+
+                        <!-- 行2：断连原因（仅非空显示） -->
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="断连原因" Style="{StaticResource ConfigLabelStyle}"
+                                   Visibility="{Binding PlcLastReason, Converter={StaticResource EmptyToCollapsed}}" />
+                        <TextBlock Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="3"
+                                   Text="{Binding PlcLastReason}" FontSize="{DynamicResource FontSizeSmall}"
+                                   Foreground="{DynamicResource StatusBadBrush}" TextWrapping="Wrap"
+                                   Visibility="{Binding PlcLastReason, Converter={StaticResource EmptyToCollapsed}}" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- ===== 系统概览 ===== -->
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <TextBlock Text="系统概览" Style="{StaticResource PageTitleStyle}" Margin="0" />
+
+                    <Grid Margin="0,8,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="DiagLabel" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="DiagLabel" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="变量总数" Style="{StaticResource ConfigLabelStyle}" />
+                        <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding VariableCount}" FontSize="{DynamicResource FontSizeBody}"
+                                   VerticalAlignment="Center" FontWeight="SemiBold" />
+                        <TextBlock Grid.Row="0" Grid.Column="2" Text="在线客户端" Style="{StaticResource ConfigLabelStyle}" />
+                        <TextBlock Grid.Row="0" Grid.Column="3" Text="{Binding ClientCount}" FontSize="{DynamicResource FontSizeBody}"
+                                   VerticalAlignment="Center" FontWeight="SemiBold" />
+
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="活跃报警" Style="{StaticResource ConfigLabelStyle}" />
+                        <TextBlock Grid.Row="1" Grid.Column="1" FontSize="{DynamicResource FontSizeBody}" VerticalAlignment="Center" FontWeight="SemiBold">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Text" Value="{Binding ActiveAlarmCount}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding ActiveAlarmCount}" Value="0">
+                                            <Setter Property="Foreground" Value="{DynamicResource StatusGoodBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <TextBlock Grid.Row="1" Grid.Column="2" Text="运行时长" Style="{StaticResource ConfigLabelStyle}" />
+                        <TextBlock Grid.Row="1" Grid.Column="3" Text="{Binding UptimeText}" FontSize="{DynamicResource FontSizeBody}"
+                                   VerticalAlignment="Center" FontFamily="Consolas" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- ===== 在线客户端会话列表 ===== -->
+            <Border Style="{StaticResource CardStyle}" Margin="0" Padding="0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Grid.Row="0" Text="在线客户端会话" Style="{StaticResource PageTitleStyle}" Margin="16,12,16,8" />
+
+                    <DataGrid Grid.Row="1" MinHeight="100"
+                              Style="{StaticResource FluentDataGridStyle}"
+                              ColumnHeaderStyle="{StaticResource FluentDataGridColumnHeaderStyle}"
+                              CellStyle="{StaticResource FluentDataGridCellStyle}"
+                              RowStyle="{StaticResource FluentDataGridRowStyle}"
+                              ItemsSource="{Binding Sessions}"
+                              AutoGenerateColumns="False"
+                              CanUserAddRows="False"
+                              IsReadOnly="True"
+                              HeadersVisibility="Column"
+                              GridLinesVisibility="Horizontal">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="会话 ID" Binding="{Binding SessionId}" Width="140" />
+                            <DataGridTextColumn Header="客户端名称" Binding="{Binding ClientName}" Width="140" />
+                            <DataGridTextColumn Header="对端地址" Binding="{Binding RemoteEndPoint}" Width="160" />
+                            <DataGridTextColumn Header="连接时间"
+                                                Binding="{Binding ConnectedUtc, StringFormat=HH:mm:ss}"
+                                                Width="100" />
+                            <DataGridTextColumn Header="最近心跳"
+                                                Binding="{Binding LastHeartbeatUtc, StringFormat=HH:mm:ss}"
+                                                Width="100" />
+                            <DataGridCheckBoxColumn Header="已鉴权" Binding="{Binding IsAuthenticated}" Width="80" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+            </Border>
+
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

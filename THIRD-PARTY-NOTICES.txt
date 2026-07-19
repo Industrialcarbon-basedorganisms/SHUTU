@@ -1,0 +1,70 @@
+第三方组件许可证声明
+========================
+
+本软件（枢途 / TiaOpennessWpf + TiaOpennessMcp）使用了以下开源组件。
+各组件著作权归原作者所有，按其各自许可证条款分发。
+
+────────────────────────────────────────────────────────
+MIT 许可证组件
+────────────────────────────────────────────────────────
+
+Prism.Wpf  8.1.97
+Prism.DryIoc  8.1.97
+DryIoc  (Prism.DryIoc 的传递依赖)
+  Copyright (c) .NET Foundation and Contributors
+  License: MIT  https://github.com/PrismLibrary/Prism
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software.
+
+ClosedXML  0.104.2
+  Copyright (c) ClosedXML Authors
+  License: MIT  https://github.com/ClosedXML/ClosedXML
+
+Newtonsoft.Json  13.0.3
+  Copyright (c) James Newton-King
+  License: MIT  https://github.com/JamesNK/Newtonsoft.Json
+
+S7netplus  0.20.0
+  Copyright (c) S7netplus Contributors
+  License: MIT  https://github.com/S7NetPlus/s7netplus
+
+────────────────────────────────────────────────────────
+Apache License 2.0 组件
+────────────────────────────────────────────────────────
+
+Serilog  4.3.1
+  Copyright (c) Serilog Contributors
+  License: Apache-2.0  https://github.com/serilog/serilog
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+      http://www.apache.org/licenses/LICENSE-2.0
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+
+SqlSugarCore  5.1.4.207
+  Copyright (c) SqlSugar Contributors
+  License: Apache-2.0  https://github.com/DotNetNext/SqlSugar
+
+TouchSocket  4.2.14
+  Copyright (c) TouchSocket Contributors
+  License: Apache-2.0  https://github.com/RRQM/TouchSocket
+
+────────────────────────────────────────────────────────
+其他说明
+────────────────────────────────────────────────────────
+
+Siemens TIA Portal Openness API (Siemens.Engineering.dll / Siemens.Engineering.Hmi.dll)
+  Copyright (c) Siemens AG
+  本软件不随包分发 Siemens Openness 程序集。运行时由 OpennessAssemblyResolver
+  从用户本机已合法安装的 TIA Portal（V15~V20，含 Openness 组件）的 PublicAPI
+  目录加载。使用本软件前请确保你已合法获得 TIA Portal Openness 授权。
+
+完整许可证文本：MIT 见 https://opensource.org/licenses/MIT，
+Apache-2.0 见 https://www.apache.org/licenses/LICENSE-2.0

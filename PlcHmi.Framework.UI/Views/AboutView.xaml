@@ -1,0 +1,120 @@
+<UserControl x:Class="PlcHmi.Framework.UI.Views.AboutView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer x:Name="LayoutRoot" VerticalScrollBarVisibility="Auto"
+                  PanningMode="None">
+        <StackPanel Margin="16">
+
+            <!-- ===== 应用信息卡片 ===== -->
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <TextBlock Text="应用信息" Style="{StaticResource PageTitleStyle}" Margin="0" />
+
+                    <Grid Margin="0,8,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="AboutLabel" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="应用名称" Style="{StaticResource ConfigLabelStyle}" />
+                        <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding AppName}" FontSize="{DynamicResource FontSizeBody}"
+                                   FontWeight="SemiBold" VerticalAlignment="Center" />
+
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="版本号" Style="{StaticResource ConfigLabelStyle}" />
+                        <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding AppVersion}" FontSize="{DynamicResource FontSizeBody}"
+                                   FontFamily="Consolas" VerticalAlignment="Center" />
+
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="开发/厂商" Style="{StaticResource ConfigLabelStyle}" />
+                        <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Vendor}" FontSize="{DynamicResource FontSizeBody}"
+                                   VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- ===== 框架信息卡片 ===== -->
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <TextBlock Text="框架信息" Style="{StaticResource PageTitleStyle}" Margin="0" />
+
+                    <Grid Margin="0,8,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="AboutLabel" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="框架" Style="{StaticResource ConfigLabelStyle}" />
+                        <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding FrameworkName}" FontSize="{DynamicResource FontSizeBody}"
+                                   FontWeight="SemiBold" VerticalAlignment="Center" />
+
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="框架版本" Style="{StaticResource ConfigLabelStyle}" />
+                        <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding FrameworkVersion}" FontSize="{DynamicResource FontSizeBody}"
+                                   FontFamily="Consolas" VerticalAlignment="Center" />
+
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="配置版本" Style="{StaticResource ConfigLabelStyle}" />
+                        <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding ConfigVersion}" FontSize="{DynamicResource FontSizeBody}"
+                                   FontFamily="Consolas" VerticalAlignment="Center" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- ===== 运行环境卡片 ===== -->
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <TextBlock Text="运行环境" Style="{StaticResource PageTitleStyle}" Margin="0" />
+
+                    <Grid Margin="0,8,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="AboutLabel" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="运行时" Style="{StaticResource ConfigLabelStyle}" />
+                        <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding RuntimeVersion}" FontSize="{DynamicResource FontSizeSmall}"
+                                   FontFamily="Consolas" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="操作系统" Style="{StaticResource ConfigLabelStyle}" />
+                        <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding OsVersion}" FontSize="{DynamicResource FontSizeSmall}"
+                                   FontFamily="Consolas" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="计算机名" Style="{StaticResource ConfigLabelStyle}" />
+                        <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding MachineName}" FontSize="{DynamicResource FontSizeBody}"
+                                   FontFamily="Consolas" VerticalAlignment="Center" />
+
+                        <TextBlock Grid.Row="3" Grid.Column="0" Text="进程位数" Style="{StaticResource ConfigLabelStyle}" />
+                        <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding ProcessBitness}" FontSize="{DynamicResource FontSizeBody}"
+                                   VerticalAlignment="Center" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- ===== 技术栈简介 ===== -->
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <TextBlock Text="技术栈" Style="{StaticResource PageTitleStyle}" Margin="0" />
+                    <TextBlock FontSize="{DynamicResource FontSizeSmall}" LineHeight="22" TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               Text="&#x2022; .NET 10 + WPF (Prism + DryIoc)&#x0a;&#x2022; S7netplus (西门子 S7 协议)&#x0a;&#x2022; TouchSocket (TCP 通信)&#x0a;&#x2022; Serilog (结构化日志)&#x0a;&#x2022; SqlSugar + SQLite (报警持久化)&#x0a;&#x2022; xUnit (单元测试)" />
+                </StackPanel>
+            </Border>
+
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

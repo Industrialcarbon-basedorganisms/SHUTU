@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    框架级 WPF UI 库：通用 PLC 上位机页面/控件（变量监视、PLC 连接状态等）。
+    红线：仅引用框架层（PlcHmi.Framework 纯逻辑 + PlcHmi.Net PLC/传输），
+    不引用任何 PostFermentation.* 业务工程，保证换项目可原样复用。
+    项目专属页面（发酵曲线/配方/批次等）留在 PostFermentation.Client。
+    控件用原生 WPF + 自写 Fluent 风格样式（零第三方 UI 库依赖，长期稳定）。
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>PlcHmi.Framework.UI</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PlcHmi.Framework\PlcHmi.Framework.csproj" />
+    <ProjectReference Include="..\PlcHmi.Net\PlcHmi.Net.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Prism.Wpf 仅用 BindableBase（INPC 基类），与 Hmi.Shared 同版本，不引入 Region/Navigation -->
+    <PackageReference Include="Prism.Wpf" Version="8.1.97" />
+  </ItemGroup>
+
+</Project>

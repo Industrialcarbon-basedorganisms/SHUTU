@@ -1,0 +1,154 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+    <!--
+        深色色板（Fluent Dark Theme）。
+        与 SharedColors.xaml 的 key 完全一致，仅色值不同。
+        ThemeManager 在运行时用此字典替换浅色字典。
+    -->
+
+    <!-- 表面/背景 -->
+    <Color x:Key="ApplicationBackgroundColor">#1A1B1E</Color>
+    <SolidColorBrush x:Key="ApplicationBackgroundBrush" Color="{StaticResource ApplicationBackgroundColor}" />
+
+    <Color x:Key="CardBackgroundColor">#25272B</Color>
+    <SolidColorBrush x:Key="CardBackgroundBrush" Color="{StaticResource CardBackgroundColor}" />
+
+    <Color x:Key="CardBackgroundColorPointerOver">#2D3035</Color>
+    <SolidColorBrush x:Key="CardBackgroundBrushPointerOver" Color="{StaticResource CardBackgroundColorPointerOver}" />
+
+    <Color x:Key="SidebarBackgroundColor">#202123</Color>
+    <SolidColorBrush x:Key="SidebarBackgroundBrush" Color="{StaticResource SidebarBackgroundColor}" />
+
+    <!-- 文本 -->
+    <Color x:Key="TextPrimaryColor">#E8EAED</Color>
+    <SolidColorBrush x:Key="TextPrimaryBrush" Color="{StaticResource TextPrimaryColor}" />
+
+    <Color x:Key="TextSecondaryColor">#9CA3AF</Color>
+    <SolidColorBrush x:Key="TextSecondaryBrush" Color="{StaticResource TextSecondaryColor}" />
+
+    <Color x:Key="TextDisabledColor">#6B7280</Color>
+    <SolidColorBrush x:Key="TextDisabledBrush" Color="{StaticResource TextDisabledColor}" />
+
+    <!-- 分隔线/边框 -->
+    <Color x:Key="StrokeColor">#33373D</Color>
+    <SolidColorBrush x:Key="StrokeBrush" Color="{StaticResource StrokeColor}" />
+
+    <Color x:Key="StrokeStrongColor">#3F434A</Color>
+    <SolidColorBrush x:Key="StrokeStrongBrush" Color="{StaticResource StrokeStrongColor}" />
+
+    <!-- 强调色（深色模式下稍提亮） -->
+    <Color x:Key="AccentColor">#6366F1</Color>
+    <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource AccentColor}" />
+
+    <Color x:Key="AccentHoverColor">#818CF8</Color>
+    <SolidColorBrush x:Key="AccentHoverBrush" Color="{StaticResource AccentHoverColor}" />
+
+    <SolidColorBrush x:Key="AccentBrushSubtle" Opacity="0.15" Color="{StaticResource AccentColor}" />
+    <SolidColorBrush x:Key="AccentBrushSubtleLight" Opacity="0.08" Color="{StaticResource AccentColor}" />
+
+    <!-- 状态语义色（深色模式提亮） -->
+    <Color x:Key="StatusGoodColor">#22C55E</Color>
+    <SolidColorBrush x:Key="StatusGoodBrush" Color="{StaticResource StatusGoodColor}" />
+
+    <Color x:Key="StatusBadColor">#EF4444</Color>
+    <SolidColorBrush x:Key="StatusBadBrush" Color="{StaticResource StatusBadColor}" />
+
+    <Color x:Key="StatusWaitingColor">#F59E0B</Color>
+    <SolidColorBrush x:Key="StatusWaitingBrush" Color="{StaticResource StatusWaitingColor}" />
+
+    <!-- ===== 阀门状态色（复用状态语义色，跟随深浅模式） ===== -->
+    <SolidColorBrush x:Key="ValveOpenBrush" Color="{StaticResource StatusGoodColor}" />
+    <SolidColorBrush x:Key="ValveCloseBrush" Color="{StaticResource StatusBadColor}" />
+    <SolidColorBrush x:Key="ValveShieldBrush" Color="{StaticResource StatusWaitingColor}" />
+
+    <!-- ===== 管道物料色（按材质分色，深色模式提亮） ===== -->
+    <Color x:Key="PipeSolidColor">#3FBFA9</Color>
+    <SolidColorBrush x:Key="PipeSolidBrush" Color="{StaticResource PipeSolidColor}" />
+
+    <Color x:Key="PipeGasColor">#9A8DCB</Color>
+    <SolidColorBrush x:Key="PipeGasBrush" Color="{StaticResource PipeGasColor}" />
+
+    <!-- 连接状态 -->
+    <Color x:Key="OnlineColor">#22C55E</Color>
+    <SolidColorBrush x:Key="OnlineBrush" Color="{StaticResource OnlineColor}" />
+
+    <Color x:Key="OfflineColor">#EF4444</Color>
+    <SolidColorBrush x:Key="OfflineBrush" Color="{StaticResource OfflineColor}" />
+
+    <!-- 导航栏选中态 -->
+    <SolidColorBrush x:Key="NavSelectedBrush" Opacity="0.12" Color="{StaticResource AccentColor}" />
+
+    <!-- 输入框/表头/交替行等表面色 -->
+    <Color x:Key="InputBackgroundColor">#2A2C30</Color>
+    <SolidColorBrush x:Key="InputBackgroundBrush" Color="{StaticResource InputBackgroundColor}" />
+
+    <Color x:Key="InputFocusBackgroundColor">#25272B</Color>
+    <SolidColorBrush x:Key="InputFocusBackgroundBrush" Color="{StaticResource InputFocusBackgroundColor}" />
+
+    <Color x:Key="DataGridHeaderBackgroundColor">#2A2C30</Color>
+    <SolidColorBrush x:Key="DataGridHeaderBackgroundBrush" Color="{StaticResource DataGridHeaderBackgroundColor}" />
+
+    <Color x:Key="DataGridAltRowBackgroundColor">#222427</Color>
+    <SolidColorBrush x:Key="DataGridAltRowBackgroundBrush" Color="{StaticResource DataGridAltRowBackgroundColor}" />
+
+    <Color x:Key="SecondarySurfaceColor">#25272B</Color>
+    <SolidColorBrush x:Key="SecondarySurfaceBrush" Color="{StaticResource SecondarySurfaceColor}" />
+
+    <!-- 状态栏 -->
+    <Color x:Key="StatusBarTopColor">#25272B</Color>
+    <Color x:Key="StatusBarBottomColor">#1A1B1E</Color>
+
+    <!-- 标题栏 -->
+    <Color x:Key="CaptionBarBackgroundColor">#202123</Color>
+    <SolidColorBrush x:Key="CaptionBarBackgroundBrush" Color="{StaticResource CaptionBarBackgroundColor}" />
+
+    <Color x:Key="CaptionButtonHoverBackgroundColor">#33373D</Color>
+    <SolidColorBrush x:Key="CaptionButtonHoverBackgroundBrush" Color="{StaticResource CaptionButtonHoverBackgroundColor}" />
+
+    <Color x:Key="CaptionCloseHoverColor">#E81123</Color>
+    <SolidColorBrush x:Key="CaptionCloseHoverBrush" Color="{StaticResource CaptionCloseHoverColor}" />
+
+    <!-- ===== 状态背景色（深色模式,暗底 + 亮文字） ===== -->
+    <Color x:Key="StatusGoodBackgroundColor">#1A3D2B</Color>
+    <SolidColorBrush x:Key="StatusGoodBackgroundBrush" Color="{StaticResource StatusGoodBackgroundColor}" />
+    <Color x:Key="StatusGoodForegroundColor">#4ADE80</Color>
+    <SolidColorBrush x:Key="StatusGoodForegroundBrush" Color="{StaticResource StatusGoodForegroundColor}" />
+
+    <Color x:Key="StatusBadBackgroundColor">#3D1A1F</Color>
+    <SolidColorBrush x:Key="StatusBadBackgroundBrush" Color="{StaticResource StatusBadBackgroundColor}" />
+    <Color x:Key="StatusBadForegroundColor">#F87171</Color>
+    <SolidColorBrush x:Key="StatusBadForegroundBrush" Color="{StaticResource StatusBadForegroundColor}" />
+
+    <Color x:Key="StatusWaitingBackgroundColor">#3D2E0A</Color>
+    <SolidColorBrush x:Key="StatusWaitingBackgroundBrush" Color="{StaticResource StatusWaitingBackgroundColor}" />
+    <Color x:Key="StatusWaitingForegroundColor">#FBBF24</Color>
+    <SolidColorBrush x:Key="StatusWaitingForegroundBrush" Color="{StaticResource StatusWaitingForegroundColor}" />
+
+    <!-- ===== 危险/删除操作色（深色模式稍提亮） ===== -->
+    <Color x:Key="DangerColor">#F06272</Color>
+    <SolidColorBrush x:Key="DangerBrush" Color="{StaticResource DangerColor}" />
+    <Color x:Key="DangerHoverColor">#E5394F</Color>
+    <SolidColorBrush x:Key="DangerHoverBrush" Color="{StaticResource DangerHoverColor}" />
+    <SolidColorBrush x:Key="DangerBrushSubtle" Opacity="0.12" Color="{StaticResource DangerColor}" />
+
+    <!-- ===== 信息色（深色模式稍提亮） ===== -->
+    <Color x:Key="InfoColor">#60A5FA</Color>
+    <SolidColorBrush x:Key="InfoBrush" Color="{StaticResource InfoColor}" />
+    <SolidColorBrush x:Key="InfoBrushSubtle" Opacity="0.12" Color="{StaticResource InfoColor}" />
+
+    <!-- ===== 遮罩 / 强调色表面文字（与浅色一致，不随主题变化） ===== -->
+    <SolidColorBrush x:Key="ScrimBrush" Color="#60000000" />
+    <SolidColorBrush x:Key="TextOnAccentBrush" Color="#FFFFFFFF" />
+
+    <!-- ===== 字号阶梯（10 档语义，与浅色一致） ===== -->
+    <sys:Double x:Key="FontSizeMicro">9</sys:Double>
+    <sys:Double x:Key="FontSizeCaption">11</sys:Double>
+    <sys:Double x:Key="FontSizeSmall">12</sys:Double>
+    <sys:Double x:Key="FontSizeBody">13</sys:Double>
+    <sys:Double x:Key="FontSizeMedium">14</sys:Double>
+    <sys:Double x:Key="FontSizeSection">15</sys:Double>
+    <sys:Double x:Key="FontSizeLarge">18</sys:Double>
+    <sys:Double x:Key="FontSizeTitle">20</sys:Double>
+    <sys:Double x:Key="FontSizePageIcon">26</sys:Double>
+    <sys:Double x:Key="FontSizeStat">30</sys:Double>
+</ResourceDictionary>

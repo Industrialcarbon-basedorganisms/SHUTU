@@ -1,0 +1,355 @@
+﻿<UserControl x:Class="TiaOpennessWpf.Views.AuditView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:controls="clr-namespace:TiaOpennessWpf.Controls"
+             xmlns:prism="http://prismlibrary.com/"
+             mc:Ignorable="d" d:DesignHeight="720" d:DesignWidth="1000"
+             prism:ViewModelLocator.AutoWireViewModel="True">
+    <UserControl.Resources>
+        <!-- 单条审计结果（三类检测共用，消除重复模板） -->
+        <DataTemplate x:Key="AuditIssueTemplate">
+            <Border Margin="0,0,0,4" Padding="10,6" CornerRadius="4"
+                    Background="{DynamicResource CardBackgroundBrush}"
+                    BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="1">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="3" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <!-- 左侧严重程度色条 -->
+                    <Border Grid.Column="0" CornerRadius="2" Margin="0,2"
+                            Background="{Binding Severity, Converter={StaticResource SeverityToBrush}}" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="10,0,0,0">
+                        <TextBlock Text="{Binding SeverityLabel}" FontWeight="Bold"
+                                   FontSize="{DynamicResource FontSizeCaption}" Margin="0,0,8,0" VerticalAlignment="Center"
+                                   Foreground="{Binding Severity, Converter={StaticResource SeverityToBrush}}" />
+                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="{DynamicResource FontSizeSmall}"
+                                   VerticalAlignment="Center" Margin="0,0,12,0" />
+                        <TextBlock Text="{Binding Detail}" FontSize="{DynamicResource FontSizeCaption}"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </DataTemplate>
+
+        <!-- KPI 概览卡 -->
+        <Style x:Key="KpiCardStyle" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource ApplicationBackgroundBrush}" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="16,14" />
+            <Setter Property="BorderBrush" Value="{DynamicResource StrokeBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+
+        <!-- 筛选 pill 按钮 -->
+        <Style x:Key="FilterPillStyle" TargetType="RadioButton">
+            <Setter Property="FontFamily" Value="{DynamicResource AppFontFamily}" />
+            <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Padding" Value="14,6" />
+            <Setter Property="Margin" Value="0,0,6,0" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="bd" Background="Transparent" CornerRadius="8"
+                                Padding="{TemplateBinding Padding}"
+                                BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="1">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              TextElement.Foreground="{TemplateBinding Foreground}" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource AccentBrushSubtleLight}" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource SecondarySurfaceBrush}" />
+                                <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Margin="32,28">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- 页头 -->
+        <DockPanel LastChildFill="True" Grid.Row="0" Margin="0,0,0,16">
+            <!-- 步骤引导：首次用户一看就懂的操作主线 -->
+            <controls:HelpButton DockPanel.Dock="Right" VerticalAlignment="Center" Margin="0,0,0,0">
+                <controls:HelpButton.Steps>
+                    <controls:GuideStep Number="1" Text="连接 TIA Portal 项目（右下角启动 MCP 并打开项目）" />
+                    <controls:GuideStep Number="2" Text="点「开始审计」从当前活项目实时分析" />
+                    <controls:GuideStep Number="3" Text="用「交叉引用」搜索符号使用处" IsLast="True" />
+                </controls:HelpButton.Steps>
+            </controls:HelpButton>
+            <Border Style="{StaticResource PageIconBorderStyle}">
+                <TextBlock Text="&#xE7B3;" Style="{StaticResource FluentIconTextStyle}"
+                           FontSize="{DynamicResource FontSizePageIcon}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                           Foreground="{DynamicResource AccentBrush}" />
+            </Border>
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="项目审计" Style="{StaticResource PageHeaderStyle}" />
+                <TextBlock Text="未使用块 / 地址冲突 / 重名检测 / 交叉引用 — 连接 TIA Portal 项目后实时审计，确保基于当前项目版本"
+                           Style="{StaticResource PageSubtitleStyle}" />
+            </StackPanel>
+        </DockPanel>
+
+        <!-- 未连 MCP 引导 -->
+        <Border Grid.Row="1" Style="{StaticResource AccentCardStyle}" Padding="14,10" Margin="0,0,0,14"
+                Background="{DynamicResource SecondarySurfaceBrush}"
+                Visibility="{Binding ShowMcpHint, Converter={StaticResource BoolToVisibleCollapsed}}">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="&#xE7BA;" Style="{StaticResource FluentIconTextStyle}"
+                           FontSize="{DynamicResource FontSizeSection}" Foreground="{DynamicResource StatusWaitingBrush}"
+                           VerticalAlignment="Center" Margin="0,0,10,0" />
+                <TextBlock Text="未连接 MCP —— 项目审计需先连接 TIA Portal 项目。地址冲突 / 重名 / 未使用块 / 交叉引用 全部基于当前活项目实时分析，以保证审计基于项目当前版本，避免漏报刚修改的内容。"
+                           FontSize="{DynamicResource FontSizeSmall}" VerticalAlignment="Center" TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextSecondaryBrush}" />
+            </StackPanel>
+        </Border>
+
+        <!-- 工具栏 -->
+        <Border Grid.Row="2" Style="{StaticResource AccentCardStyle}" Padding="16,12" Margin="0,0,0,14">
+            <StackPanel>
+                <Grid Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Button Grid.Column="0" Content="开始审计" Command="{Binding ScanCmd}"
+                            Style="{StaticResource PrimaryButtonStyle}"
+                            ToolTip="从当前连接的 TIA 项目实时审计（未使用块/地址冲突/重名）" />
+                    <!-- 交叉引用搜索 -->
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
+                        <TextBlock Text="交叉引用:" VerticalAlignment="Center" FontSize="{DynamicResource FontSizeSmall}" Margin="0,0,8,0" />
+                        <TextBox Text="{Binding SearchSymbol, UpdateSourceTrigger=PropertyChanged}"
+                                 Width="240" Padding="8,4" VerticalContentAlignment="Center" Margin="0,0,8,0" />
+                        <Button Content="搜索引用" Command="{Binding SearchXrefCmd}"
+                                Style="{StaticResource CompactButtonStyle}" ToolTip="从当前项目交叉引用搜索符号使用处" />
+                    </StackPanel>
+                </Grid>
+                <!-- 状态反馈行 -->
+                <TextBlock Text="{Binding StatusText}" FontSize="{DynamicResource FontSizeSmall}" Margin="0,10,0,0"
+                           TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
+                           Visibility="{Binding StatusText, Converter={StaticResource EmptyToCollapsed}}" />
+            </StackPanel>
+        </Border>
+
+        <!-- 概览 + 筛选 -->
+        <Border Grid.Row="3" Style="{StaticResource AccentCardStyle}" Padding="20,16" Margin="0,0,0,14">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <!-- 左侧三张 KPI 卡 -->
+                <Grid Grid.Column="0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0" Style="{StaticResource KpiCardStyle}" Margin="0,0,10,0">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                <Ellipse Width="8" Height="8" Fill="{DynamicResource StatusWaitingBrush}"
+                                         Margin="0,0,6,0" VerticalAlignment="Center" />
+                                <TextBlock Text="未使用块" FontSize="{DynamicResource FontSizeSmall}" Foreground="{DynamicResource TextSecondaryBrush}" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding UnusedBlocks.Items.Count, TargetNullValue=0}"
+                                       FontSize="{DynamicResource FontSizePageIcon}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Column="1" Style="{StaticResource KpiCardStyle}" Margin="0,0,10,0">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                <Ellipse Width="8" Height="8" Fill="{DynamicResource StatusBadBrush}"
+                                         Margin="0,0,6,0" VerticalAlignment="Center" />
+                                <TextBlock Text="地址冲突" FontSize="{DynamicResource FontSizeSmall}" Foreground="{DynamicResource TextSecondaryBrush}" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding AddrConflicts.Items.Count, TargetNullValue=0}"
+                                       FontSize="{DynamicResource FontSizePageIcon}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Column="2" Style="{StaticResource KpiCardStyle}">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                <Ellipse Width="8" Height="8" Fill="{DynamicResource StatusWaitingBrush}"
+                                         Margin="0,0,6,0" VerticalAlignment="Center" />
+                                <TextBlock Text="重名变量" FontSize="{DynamicResource FontSizeSmall}" Foreground="{DynamicResource TextSecondaryBrush}" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding DupNames.Items.Count, TargetNullValue=0}"
+                                       FontSize="{DynamicResource FontSizePageIcon}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- 右侧筛选 -->
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="20,0,0,0">
+                    <TextBlock Text="按严重程度筛选" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,6" />
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton GroupName="AuditFilter" Content="全部" Command="{Binding SetFilterCmd}" CommandParameter="All">
+                            <RadioButton.Style>
+                                <Style TargetType="RadioButton" BasedOn="{StaticResource FilterPillStyle}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Filter}" Value="All">
+                                            <Setter Property="IsChecked" Value="True" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </RadioButton.Style>
+                        </RadioButton>
+                        <RadioButton GroupName="AuditFilter" Content="错误" Command="{Binding SetFilterCmd}" CommandParameter="Error">
+                            <RadioButton.Style>
+                                <Style TargetType="RadioButton" BasedOn="{StaticResource FilterPillStyle}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Filter}" Value="Error">
+                                            <Setter Property="IsChecked" Value="True" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </RadioButton.Style>
+                        </RadioButton>
+                        <RadioButton GroupName="AuditFilter" Content="警告" Command="{Binding SetFilterCmd}" CommandParameter="Warning">
+                            <RadioButton.Style>
+                                <Style TargetType="RadioButton" BasedOn="{StaticResource FilterPillStyle}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Filter}" Value="Warning">
+                                            <Setter Property="IsChecked" Value="True" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </RadioButton.Style>
+                        </RadioButton>
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- 审计结果 -->
+        <ScrollViewer Grid.Row="4" VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <!-- 未使用块 -->
+                <Border Style="{StaticResource AccentCardStyle}" Padding="20" Margin="0,0,0,14">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                            <TextBlock Text="&#xE734;" Style="{StaticResource CardSectionIconStyle}" />
+                            <TextBlock Text="未使用块" Style="{StaticResource SectionHeaderStyle}" Margin="0" VerticalAlignment="Center" />
+                            <TextBlock Text="实时" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource StatusGoodBrush}"
+                                       VerticalAlignment="Center" Margin="12,0,0,0" />
+                            <TextBlock Text="{Binding UnusedBlocks.Summary}" FontSize="{DynamicResource FontSizeCaption}"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       VerticalAlignment="Center" Margin="12,0,0,0" />
+                        </StackPanel>
+                        <ItemsControl ItemsSource="{Binding FilteredUnused}" ItemTemplate="{StaticResource AuditIssueTemplate}" />
+                        <!-- 筛选下无匹配 -->
+                        <TextBlock Text="当前筛选条件下无匹配项" FontSize="{DynamicResource FontSizeSmall}"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,4,0,0"
+                                   Visibility="{Binding ShowNoMatchUnused, Converter={StaticResource BoolToVisibleCollapsed}}" />
+                        <!-- 空结果友好提示 -->
+                        <TextBlock Text="✅ 未发现未使用块" FontSize="{DynamicResource FontSizeSmall}"
+                                   Foreground="{DynamicResource StatusGoodBrush}" Margin="0,4,0,0"
+                                   Visibility="{Binding UnusedBlocks.HasIssues, Converter={StaticResource InverseBoolToCollapsed}}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- 地址冲突 -->
+                <Border Style="{StaticResource AccentCardStyle}" Padding="20" Margin="0,0,0,14">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                            <TextBlock Text="&#xE712;" Style="{StaticResource CardSectionIconStyle}" />
+                            <TextBlock Text="地址冲突" Style="{StaticResource SectionHeaderStyle}" Margin="0" VerticalAlignment="Center" />
+                            <TextBlock Text="实时" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource StatusGoodBrush}"
+                                       VerticalAlignment="Center" Margin="12,0,0,0" />
+                            <TextBlock Text="{Binding AddrConflicts.Summary}" FontSize="{DynamicResource FontSizeCaption}"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       VerticalAlignment="Center" Margin="12,0,0,0" />
+                        </StackPanel>
+                        <ItemsControl ItemsSource="{Binding FilteredAddr}" ItemTemplate="{StaticResource AuditIssueTemplate}" />
+                        <TextBlock Text="当前筛选条件下无匹配项" FontSize="{DynamicResource FontSizeSmall}"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,4,0,0"
+                                   Visibility="{Binding ShowNoMatchAddr, Converter={StaticResource BoolToVisibleCollapsed}}" />
+                        <TextBlock Text="✅ 未发现地址冲突" FontSize="{DynamicResource FontSizeSmall}"
+                                   Foreground="{DynamicResource StatusGoodBrush}" Margin="0,4,0,0"
+                                   Visibility="{Binding AddrConflicts.HasIssues, Converter={StaticResource InverseBoolToCollapsed}}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- 重名变量 -->
+                <Border Style="{StaticResource AccentCardStyle}" Padding="20" Margin="0,0,0,14">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                            <TextBlock Text="&#xE736;" Style="{StaticResource CardSectionIconStyle}" />
+                            <TextBlock Text="重名变量" Style="{StaticResource SectionHeaderStyle}" Margin="0" VerticalAlignment="Center" />
+                            <TextBlock Text="实时" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource StatusGoodBrush}"
+                                       VerticalAlignment="Center" Margin="12,0,0,0" />
+                            <TextBlock Text="{Binding DupNames.Summary}" FontSize="{DynamicResource FontSizeCaption}"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       VerticalAlignment="Center" Margin="12,0,0,0" />
+                        </StackPanel>
+                        <ItemsControl ItemsSource="{Binding FilteredDup}" ItemTemplate="{StaticResource AuditIssueTemplate}" />
+                        <TextBlock Text="当前筛选条件下无匹配项" FontSize="{DynamicResource FontSizeSmall}"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,4,0,0"
+                                   Visibility="{Binding ShowNoMatchDup, Converter={StaticResource BoolToVisibleCollapsed}}" />
+                        <TextBlock Text="✅ 未发现重名变量" FontSize="{DynamicResource FontSizeSmall}"
+                                   Foreground="{DynamicResource StatusGoodBrush}" Margin="0,4,0,0"
+                                   Visibility="{Binding DupNames.HasIssues, Converter={StaticResource InverseBoolToCollapsed}}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- 交叉引用结果 -->
+                <Border Style="{StaticResource AccentCardStyle}" Padding="20">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                            <TextBlock Text="&#xE7C3;" Style="{StaticResource CardSectionIconStyle}" />
+                            <TextBlock Text="交叉引用结果" Style="{StaticResource SectionHeaderStyle}" Margin="0" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <ItemsControl ItemsSource="{Binding XrefResults}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Margin="0,0,0,6" Padding="12,8" CornerRadius="6"
+                                            Background="{DynamicResource CardBackgroundBrush}"
+                                            BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="1">
+                                        <StackPanel>
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{Binding BlockName}" FontWeight="SemiBold" FontSize="{DynamicResource FontSizeBody}" />
+                                                <TextBlock FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource TextSecondaryBrush}"
+                                                           VerticalAlignment="Center" Margin="12,0,0,0">
+                                                    <Run Text="匹配" /><Run Text="{Binding MatchCount, Mode=OneWay}" /><Run Text="处" />
+                                                </TextBlock>
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding Context}" FontSize="{DynamicResource FontSizeCaption}"
+                                                       FontFamily="{DynamicResource CodeFontFamily}"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                                       Margin="0,4,0,0" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

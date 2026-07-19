@@ -1,0 +1,124 @@
+﻿<UserControl x:Class="TiaOpennessWpf.Views.SettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:prism="http://prismlibrary.com/"
+             xmlns:vm="clr-namespace:TiaOpennessWpf.ViewModels"
+             xmlns:controls="clr-namespace:TiaOpennessWpf.Controls"
+             mc:Ignorable="d" d:DesignHeight="520" d:DesignWidth="900"
+             DataContext="{x:Static vm:SettingsViewModel.Current}">
+    <ScrollViewer Style="{StaticResource PageShellScrollStyle}">
+    <StackPanel>
+            <DockPanel LastChildFill="True" Margin="0,0,0,16">
+                <controls:HelpButton DockPanel.Dock="Right" VerticalAlignment="Center" Margin="0,0,0,0">
+                    <controls:HelpButton.Steps>
+                        <controls:GuideStep Number="1" Text="配置 MCP 访问地址 + 传输方式（Stdio/HTTP）" />
+                        <controls:GuideStep Number="2" Text="勾选「本地启动 MCP」和「显示 TIA 界面」" />
+                        <controls:GuideStep Number="3" Text="点「应用并连接」保存设置" IsLast="True" />
+                    </controls:HelpButton.Steps>
+                </controls:HelpButton>
+                <Border Style="{StaticResource PageIconBorderStyle}">
+                <TextBlock Text="&#xE713;" Style="{StaticResource FluentIconTextStyle}"
+                           FontSize="{DynamicResource FontSizePageIcon}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                           Foreground="{DynamicResource AccentBrush}" />
+            </Border>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="服务器设置" Style="{StaticResource PageHeaderStyle}" />
+                    <TextBlock Text="配置 MCP 服务器访问地址与传输方式，应用后即可连接"
+                               Style="{StaticResource PageSubtitleStyle}" />
+                </StackPanel>
+            </DockPanel>
+
+            <!-- 二级操作：按钮呼出对话框 -->
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,20">
+                <Button Content="证书与安全" Command="{Binding OpenCertificateCmd}"
+                        Style="{StaticResource CompactButtonStyle}" ToolTip="打开证书与安全管理页" />
+            </StackPanel>
+
+            <!-- 连接设置 -->
+            <Border Style="{StaticResource AccentCardStyle}">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                        <TextBlock Text="&#xE839;" Style="{StaticResource CardSectionIconStyle}" />
+                        <TextBlock Text="连接设置" Style="{StaticResource SectionHeaderStyle}" Margin="0" VerticalAlignment="Center" />
+                    </StackPanel>
+
+                    <Grid Margin="0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="{StaticResource FieldLabelWidth}" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="访问地址" Style="{StaticResource FieldLabelStyle}" />
+                        <TextBox Grid.Column="1" Text="{Binding ServerAddress, UpdateSourceTrigger=PropertyChanged}"
+                                 Style="{StaticResource ConfigInputStyle}" Margin="0,3" />
+                    </Grid>
+                    <Grid Margin="0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="{StaticResource FieldLabelWidth}" />
+                            <ColumnDefinition Width="200" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="传输方式" Style="{StaticResource FieldLabelStyle}" />
+                        <ComboBox Grid.Column="1" ItemsSource="{Binding TransportOptions}"
+                                  SelectedItem="{Binding TransportMode}"
+                                  Style="{StaticResource ModernComboBoxStyle}" Margin="0,3" />
+                    </Grid>
+
+                    <Rectangle Style="{StaticResource CardSeparator}" />
+
+                    <!-- TIA Portal 选项 -->
+                    <TextBlock Text="TIA Portal 选项" FontSize="{DynamicResource FontSizeBody}" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,6" />
+                    <CheckBox Content="本机自动启动 MCP 服务器"
+                              IsChecked="{Binding LaunchLocal}" Margin="0,4" />
+                    <CheckBox Content="以图形界面模式打开 TIA Portal（勾选后会弹出 TIA Portal 窗口）"
+                              IsChecked="{Binding ShowTiaUi}" Margin="0,4,0,0" />
+
+                    <Rectangle Style="{StaticResource CardSeparator}" />
+
+                    <!-- 说明 -->
+                    <TextBlock Text="说明" FontSize="{DynamicResource FontSizeBody}" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                    <TextBlock Style="{StaticResource HintTextStyle}" Margin="0"
+                               Text="HTTP 模式下，本程序会以此地址拉起 net48 的 TIA Openness MCP 服务器。" />
+                    <TextBlock Style="{StaticResource HintTextStyle}" Margin="0,2,0,0"
+                               Text="WPF 与外部 AI 客户端（Claude / Cursor 等）均可通过该地址（/sse）连接。修改后点击下面的按钮。" />
+
+                    <Button Content="应用并连接" Command="{Binding ApplyCmd}"
+                            Style="{StaticResource PrimaryButtonStyle}"
+                            HorizontalAlignment="Left" Margin="0,18,0,0" ToolTip="应用设置并连接 MCP 服务器" />
+                </StackPanel>
+            </Border>
+
+            <!-- 日志设置 -->
+            <Border Style="{StaticResource AccentCardStyle}" Margin="0,0,0,16">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                        <TextBlock Text="&#xE7BC;" Style="{StaticResource CardSectionIconStyle}" />
+                        <TextBlock Text="日志设置" Style="{StaticResource SectionHeaderStyle}" Margin="0" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <Grid Margin="0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="120" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="保留天数" Style="{StaticResource FieldLabelStyle}" VerticalAlignment="Center" />
+                        <TextBox x:Name="LogRetentionBox" Grid.Column="1"
+                                 Text="{Binding LogRetentionDays, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True, ValidatesOnExceptions=True}"
+                                 Style="{StaticResource ConfigInputStyle}" Margin="0,3" VerticalAlignment="Center"
+                                 ToolTip="请输入 0~365 的整数（0=永久保留）"
+                                 PreviewTextInput="LogRetentionBox_PreviewTextInput"
+                                 DataObject.Pasting="LogRetentionBox_Pasting" />
+                        <TextBlock Grid.Column="2" Text="天（0 = 永久保留；超过该天数的历史日志文件在启动时自动清理）"
+                                   FontSize="{DynamicResource FontSizeSmall}" Foreground="{DynamicResource TextSecondaryBrush}"
+                                   VerticalAlignment="Center" Margin="12,0,0,0" TextWrapping="Wrap" />
+                    </Grid>
+                    <TextBlock Text="操作日志按天分文件保存在程序目录 Logs\ 下；运行日志页最新记录显示在最上方。"
+                               FontSize="{DynamicResource FontSizeSmall}" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,10,0,0" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
+

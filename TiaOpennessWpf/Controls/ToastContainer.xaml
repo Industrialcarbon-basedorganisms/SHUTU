@@ -1,0 +1,96 @@
+﻿<UserControl x:Class="TiaOpennessWpf.Controls.ToastContainer"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:vm="clr-namespace:TiaOpennessWpf.ViewModels"
+             mc:Ignorable="d" d:DesignHeight="400" d:DesignWidth="360"
+             IsHitTestVisible="True">
+    <ItemsControl ItemsSource="{Binding Toasts, RelativeSource={RelativeSource AncestorType=UserControl}}">
+        <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+                <StackPanel Orientation="Vertical" />
+            </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="{x:Type vm:ToastItem}">
+                <Border Width="340" RenderTransformOrigin="1,0.5">
+                    <Border.RenderTransform>
+                        <TranslateTransform x:Name="ToastTransform" X="360" />
+                    </Border.RenderTransform>
+                    <Border.Triggers>
+                        <!-- 滑入动画：从右侧 360 滑到 0，0.25s CubicEase -->
+                        <EventTrigger RoutedEvent="Border.Loaded">
+                            <BeginStoryboard>
+                                <Storyboard>
+                                    <DoubleAnimation Storyboard.TargetName="ToastTransform"
+                                                     Storyboard.TargetProperty="X"
+                                                     From="360" To="0" Duration="0:0:0.25">
+                                        <DoubleAnimation.EasingFunction>
+                                            <CubicEase EasingMode="EaseOut" />
+                                        </DoubleAnimation.EasingFunction>
+                                    </DoubleAnimation>
+                                </Storyboard>
+                            </BeginStoryboard>
+                        </EventTrigger>
+                    </Border.Triggers>
+                    <Border.Style>
+                        <Style TargetType="Border" BasedOn="{StaticResource ToastCardStyle}">
+                            <Setter Property="Opacity" Value="1" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsClosing}" Value="True">
+                                    <!-- 关闭时淡出 0.25s -->
+                                    <DataTrigger.EnterActions>
+                                        <BeginStoryboard>
+                                            <Storyboard>
+                                                <DoubleAnimation Storyboard.TargetProperty="Opacity"
+                                                                 From="1" To="0" Duration="0:0:0.25" />
+                                            </Storyboard>
+                                        </BeginStoryboard>
+                                    </DataTrigger.EnterActions>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="4" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <!-- 左侧 Severity 色条 -->
+                        <Border Grid.Column="0" Background="{Binding Severity, Converter={StaticResource SeverityToSubtleBrush}}"
+                                CornerRadius="2,0,0,2" />
+
+                        <!-- 图标 -->
+                        <TextBlock Grid.Column="1" Text="{Binding Glyph}"
+                                   FontFamily="{StaticResource FluentIconFont}" FontSize="{DynamicResource FontSizeLarge}"
+                                   Foreground="{Binding Severity, Converter={StaticResource SeverityToBrushEx}}"
+                                   VerticalAlignment="Center" Margin="14,12,10,12" />
+
+                        <!-- 标题 + 消息 -->
+                        <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="0,11,0,11">
+                            <TextBlock Text="{Binding Title}" Style="{StaticResource ToastTitleStyle}"
+                                       Visibility="{Binding Title, Converter={StaticResource EmptyToCollapsed}}" />
+                            <TextBlock Text="{Binding Message}" Style="{StaticResource ToastMessageStyle}" />
+                        </StackPanel>
+
+                        <!-- 关闭按钮 -->
+                        <Button Grid.Column="3" Command="{Binding CloseCmd}"
+                                Width="24" Height="24" Margin="0,8,8,0"
+                                VerticalAlignment="Top" HorizontalAlignment="Right"
+                                Background="Transparent" BorderThickness="0" Cursor="Hand"
+                                ToolTip="关闭">
+                            <TextBlock Text="&#xE711;" FontFamily="{StaticResource FluentIconFont}" FontSize="{DynamicResource FontSizeCaption}"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       VerticalAlignment="Center" HorizontalAlignment="Center" />
+                        </Button>
+                    </Grid>
+                </Border>
+            </DataTemplate>
+        </ItemsControl.ItemTemplate>
+    </ItemsControl>
+</UserControl>

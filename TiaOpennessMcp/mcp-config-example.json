@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "tia-openness (stdio模式)": {
+      "command": "C:\\Users\\<你的用户名>\\Desktop\\shutu\\TiaOpennessMcp\\bin\\Release\\net48\\TiaOpennessMcp.exe"
+    },
+    "tia-openness (SSE模式)": {
+      "url": "http://127.0.0.1:5180/sse",
+      "type": "sse",
+      "command": "C:\\Users\\<你的用户名>\\Desktop\\shutu\\TiaOpennessMcp\\bin\\Release\\net48\\TiaOpennessMcp.exe",
+      "args": ["--url", "http://127.0.0.1:5180"]
+    }
+  }
+}

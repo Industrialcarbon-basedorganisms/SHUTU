@@ -1,0 +1,137 @@
+﻿<UserControl x:Class="TiaOpennessWpf.Views.CreateBlockDialog"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             mc:Ignorable="d" d:DesignHeight="640" d:DesignWidth="760">
+    <Grid Margin="24,20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- 块类型选择 -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,16">
+            <TextBlock Text="块类型" Style="{StaticResource FieldLabelStyle}" />
+            <ComboBox ItemsSource="{Binding BlockTypes}" SelectedItem="{Binding SelectedBlockType}"
+                      Margin="0,4,0,0" Padding="8,6" />
+        </StackPanel>
+
+        <!-- 基本信息行 -->
+        <Grid Grid.Row="1" Margin="0,0,0,16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="120" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0">
+                <TextBlock Text="块名称" Style="{StaticResource FieldLabelStyle}" />
+                <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,0" Padding="8,6"
+                         ToolTip="例如 Main / FB_Motor" />
+            </StackPanel>
+            <StackPanel Grid.Column="2">
+                <TextBlock Text="编号" Style="{StaticResource FieldLabelStyle}" />
+                <TextBox Text="{Binding Number, UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,0" Padding="8,6" />
+            </StackPanel>
+        </Grid>
+
+        <!-- SCL 源码区（FB/FC/OB） -->
+        <Grid Grid.Row="2" Margin="0,0,0,12" Visibility="{Binding IsScl, Converter={StaticResource BoolToVisibleCollapsed}}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <DockPanel Grid.Row="0" LastChildFill="True">
+                <TextBlock Text="SCL 源码" Style="{StaticResource FieldLabelStyle}" VerticalAlignment="Center" />
+                <Button DockPanel.Dock="Right" Content="载入模板" Style="{StaticResource SecondaryButtonStyle}"
+                        Margin="12,0,0,0" Padding="12,6"
+                        Command="{Binding LoadTemplateCmd}" CommandParameter="{Binding SelectedBlockType}" />
+            </DockPanel>
+            <TextBlock Grid.Row="1" Style="{StaticResource HintTextStyle}" Margin="0,4,0,6"
+                       Text="贴入完整的 SCL 源码（FUNCTION_BLOCK / FUNCTION / ORGANIZATION_BLOCK）。模板按钮可生成骨架。" />
+            <TextBox Grid.Row="2" Text="{Binding SclSource, UpdateSourceTrigger=PropertyChanged}"
+                     AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                     HorizontalScrollBarVisibility="Auto" FontFamily="{DynamicResource CodeFontFamily}"
+                     FontSize="{DynamicResource FontSizeSmall}" Padding="10"
+                     Background="{DynamicResource InputBackgroundBrush}"
+                     BorderBrush="{DynamicResource StrokeBrush}" />
+        </Grid>
+
+        <!-- DB 成员表格（DB） -->
+        <Grid Grid.Row="2" Margin="0,0,0,12" Visibility="{Binding IsDb, Converter={StaticResource BoolToVisibleCollapsed}}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <DockPanel Grid.Row="0" LastChildFill="True">
+                <TextBlock Text="数据块成员" Style="{StaticResource FieldLabelStyle}" VerticalAlignment="Center" />
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Content="添加成员" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Padding="12,6"
+                            Command="{Binding AddMemberCmd}" />
+                    <Button Content="删除选中" Style="{StaticResource SecondaryButtonStyle}" Padding="12,6"
+                            Command="{Binding RemoveMemberCmd}" CommandParameter="{Binding SelectedMember}" />
+                </StackPanel>
+            </DockPanel>
+            <DataGrid Grid.Row="2" ItemsSource="{Binding Members}" SelectedItem="{Binding SelectedMember}"
+                      AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
+                      HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                      BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="1"
+                      Background="{DynamicResource CardBackgroundBrush}"
+                      RowBackground="{DynamicResource CardBackgroundBrush}"
+                      AlternatingRowBackground="{DynamicResource DataGridAltRowBackgroundBrush}"
+                      ColumnHeaderHeight="36" RowHeight="34">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="名称" Binding="{Binding Name}" Width="*" />
+                    <DataGridTextColumn Header="数据类型" Binding="{Binding Datatype}" Width="160" />
+                    <DataGridTextColumn Header="初始值" Binding="{Binding DefaultValue}" Width="120" />
+                    <DataGridTextColumn Header="注释" Binding="{Binding Comment}" Width="*" />
+                </DataGrid.Columns>
+            </DataGrid>
+        </Grid>
+
+        <!-- 高级选项（标题/注释/作者，仅 SCL 块显示） -->
+        <Expander Grid.Row="3" Header="块属性（标题 / 注释 / 作者）" Margin="0,0,0,12"
+                  Visibility="{Binding IsScl, Converter={StaticResource BoolToVisibleCollapsed}}"
+                  IsExpanded="False">
+            <Grid Margin="0,8,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="标题" Style="{StaticResource FieldLabelStyle}" />
+                    <TextBox Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,0" Padding="8,6" />
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                    <TextBlock Text="作者" Style="{StaticResource FieldLabelStyle}" />
+                    <TextBox Text="{Binding Author, UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,0" Padding="8,6" />
+                </StackPanel>
+                <StackPanel Grid.Column="4">
+                    <TextBlock Text="注释" Style="{StaticResource FieldLabelStyle}" />
+                    <TextBox Text="{Binding Comment, UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,0" Padding="8,6" />
+                </StackPanel>
+            </Grid>
+        </Expander>
+
+        <!-- 错误提示 -->
+        <TextBlock Grid.Row="3" Text="{Binding ErrorText}" Foreground="{DynamicResource StatusBadBrush}"
+                   FontSize="{DynamicResource FontSizeSmall}" TextWrapping="Wrap" Margin="0,4,0,8"
+                   Visibility="{Binding IsDb, Converter={StaticResource BoolToVisibleCollapsed}}" />
+
+        <!-- 操作按钮 -->
+        <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
+            <Button x:Name="CancelButton" Content="取消" Style="{StaticResource SecondaryButtonStyle}"
+                    Padding="20,8" Margin="0,0,12,0" Click="Cancel_Click" />
+            <Button x:Name="CreateButton" Content="创建" Style="{StaticResource PrimaryButtonStyle}"
+                    Padding="20,8" Command="{Binding CreateCmd}" />
+        </StackPanel>
+    </Grid>
+</UserControl>

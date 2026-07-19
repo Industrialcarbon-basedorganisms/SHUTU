@@ -1,0 +1,24 @@
+﻿<UserControl x:Class="TiaOpennessWpf.Controls.EmptyState"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             mc:Ignorable="d" d:DesignHeight="120" d:DesignWidth="400">
+    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="20">
+        <!-- 空状态图标（灰色文件夹/列表） -->
+        <TextBlock Text="&#xE7C3;" FontFamily="{StaticResource FluentIconFont}" FontSize="36"
+                   Foreground="{DynamicResource TextDisabledBrush}"
+                   HorizontalAlignment="Center" Margin="0,0,0,12" />
+        <!-- 主提示 -->
+        <TextBlock Text="{Binding Message, RelativeSource={RelativeSource AncestorType=UserControl}, FallbackValue='暂无数据'}"
+                   FontSize="{DynamicResource FontSizeBody}" FontWeight="SemiBold"
+                   Foreground="{DynamicResource TextSecondaryBrush}"
+                   HorizontalAlignment="Center" Margin="0,0,0,4" />
+        <!-- 次提示（可选，告诉用户该怎么做） -->
+        <TextBlock Text="{Binding Hint, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                   FontSize="{DynamicResource FontSizeCaption}"
+                   Foreground="{DynamicResource TextDisabledBrush}"
+                   HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"
+                   Visibility="{Binding Hint, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource EmptyToCollapsed}}" />
+    </StackPanel>
+</UserControl>

@@ -1,0 +1,16 @@
+<prism:PrismApplication x:Class="TiaOpennessWpf.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:prism="http://prismlibrary.com/">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <!-- 统一走 PlcHmi.Framework.UI 库主题：色板（浅色，可由 ThemeManager 运行时切深色）+ 样式。 -->
+                <ResourceDictionary Source="pack://application:,,,/PlcHmi.Framework.UI;component/Themes/SharedColors.xaml" />
+                <ResourceDictionary Source="pack://application:,,,/PlcHmi.Framework.UI;component/Themes/SharedStyles.xaml" />
+                <!-- 应用特有补充（库未提供的键）：图标字体、精简滚动条、复选框、代码框、图标按钮、列表框等，最后合并以覆盖同名键。 -->
+                <ResourceDictionary Source="Themes/AppStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Application.Resources>
+</prism:PrismApplication>

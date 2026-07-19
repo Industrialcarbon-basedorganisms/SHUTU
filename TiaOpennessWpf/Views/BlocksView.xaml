@@ -1,0 +1,545 @@
+﻿<UserControl x:Class="TiaOpennessWpf.Views.BlocksView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:controls="clr-namespace:TiaOpennessWpf.Controls"
+             xmlns:helpers="clr-namespace:TiaOpennessWpf.Helpers"
+             xmlns:vm="clr-namespace:TiaOpennessWpf.ViewModels"
+             xmlns:prism="http://prismlibrary.com/"
+             mc:Ignorable="d" d:DesignHeight="720" d:DesignWidth="1100"
+             prism:ViewModelLocator.AutoWireViewModel="True">
+    <Grid Margin="32,28">
+
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- 页头 -->
+        <DockPanel LastChildFill="True" Grid.Row="0" Margin="0,0,0,16">
+            <controls:HelpButton DockPanel.Dock="Right" VerticalAlignment="Center">
+                <controls:HelpButton.Steps>
+                    <controls:GuideStep Number="1" Text="点击左侧列表中的块名 → 查看块属性和 XML 源码" />
+                    <controls:GuideStep Number="2" Text="用搜索框和类型筛选快速定位目标块" />
+                    <controls:GuideStep Number="3" Text="底部工具栏：导出、导入、删除、分组管理" IsLast="True" />
+                </controls:HelpButton.Steps>
+            </controls:HelpButton>
+            <Border Style="{StaticResource PageIconBorderStyle}">
+                <TextBlock Text="&#xE950;" Style="{StaticResource FluentIconTextStyle}"
+                           FontSize="{DynamicResource FontSizePageIcon}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                           Foreground="{DynamicResource AccentBrush}" />
+            </Border>
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="程序块管理" Style="{StaticResource PageHeaderStyle}" />
+                <TextBlock Text="浏览块详情、导出/导入 XML、查看交叉引用"
+                           Style="{StaticResource PageSubtitleStyle}" />
+            </StackPanel>
+        </DockPanel>
+
+        <!-- 左右分栏 -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="300" MinWidth="240" />
+                <ColumnDefinition Width="6" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- ════════════ 左：块列表 ════════════ -->
+            <Border Grid.Column="0" Style="{StaticResource AccentCardStyle}" Padding="0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <!-- 列表头 + 刷新 -->
+                    <Grid Grid.Row="0" Margin="16,16,16,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Orientation="Horizontal">
+                            <TextBlock Text="&#xE950;" FontFamily="{StaticResource FluentIconFont}" FontSize="{DynamicResource FontSizeSection}"
+                                       VerticalAlignment="Center" Margin="0,0,8,0"
+                                       Foreground="{DynamicResource AccentBrush}" />
+                            <TextBlock Text="块列表" FontWeight="SemiBold" FontSize="{DynamicResource FontSizeMedium}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding Blocks.Count, StringFormat='({0})'}" FontSize="{DynamicResource FontSizeSmall}" Margin="6,0,0,0"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <Button Grid.Column="1" Content="&#xE72C;" FontFamily="{StaticResource FluentIconFont}"
+                                FontSize="{DynamicResource FontSizeMedium}" Padding="8,6" Cursor="Hand"
+                                Command="{Binding ListBlocksCmd}" ToolTip="刷新列表"
+                                Style="{StaticResource IconButtonStyle}" />
+                    </Grid>
+
+                    <!-- 搜索框 -->
+                    <Border Grid.Row="1" Margin="16,0,16,10"
+                            Background="{DynamicResource InputBackgroundBrush}"
+                            BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="1" CornerRadius="6">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Left" Text="&#xE721;" FontFamily="{StaticResource FluentIconFont}"
+                                       FontSize="{DynamicResource FontSizeBody}" Foreground="{DynamicResource TextSecondaryBrush}"
+                                       VerticalAlignment="Center" Margin="10,0,8,0" />
+                            <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                                     Style="{StaticResource BorderlessTextBoxStyle}"
+                                     FontSize="{DynamicResource FontSizeBody}" />
+                        </DockPanel>
+                    </Border>
+
+                    <!-- 类型筛选 -->
+                    <Border Grid.Row="2" Margin="16,0,16,12"
+                            Padding="4" CornerRadius="6"
+                            Background="{DynamicResource SecondarySurfaceBrush}">
+                        <UniformGrid Columns="5" Rows="1">
+                            <Button Content="全部" Command="{Binding SetTypeFilterCmd}" CommandParameter="全部" Cursor="Hand"
+                                    FontSize="{DynamicResource FontSizeSmall}" Padding="0,6" BorderThickness="0" Background="Transparent"
+                                    Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <Button Content="FB" Command="{Binding SetTypeFilterCmd}" CommandParameter="FB" Cursor="Hand"
+                                    FontSize="{DynamicResource FontSizeSmall}" Padding="0,6" BorderThickness="0" Background="Transparent"
+                                    Foreground="{DynamicResource TextPrimaryBrush}" ToolTip="函数块 (Function Block)" />
+                            <Button Content="FC" Command="{Binding SetTypeFilterCmd}" CommandParameter="FC" Cursor="Hand"
+                                    FontSize="{DynamicResource FontSizeSmall}" Padding="0,6" BorderThickness="0" Background="Transparent"
+                                    Foreground="{DynamicResource TextPrimaryBrush}" ToolTip="函数 (Function)" />
+                            <Button Content="OB" Command="{Binding SetTypeFilterCmd}" CommandParameter="OB" Cursor="Hand"
+                                    FontSize="{DynamicResource FontSizeSmall}" Padding="0,6" BorderThickness="0" Background="Transparent"
+                                    Foreground="{DynamicResource TextPrimaryBrush}" ToolTip="组织块 (Organization Block)" />
+                            <Button Content="DB" Command="{Binding SetTypeFilterCmd}" CommandParameter="DB" Cursor="Hand"
+                                    FontSize="{DynamicResource FontSizeSmall}" Padding="0,6" BorderThickness="0" Background="Transparent"
+                                    Foreground="{DynamicResource TextPrimaryBrush}" ToolTip="数据块 (Data Block)" />
+                        </UniformGrid>
+                    </Border>
+
+                    <!-- 列表（ItemsControl 自带虚拟化 ScrollViewer；空态浮层为同级覆盖）
+                         块数可达上百，故启用 UI 虚拟化 + 容器回收，避免一次性实体化全部项。 -->
+                    <Grid Grid.Row="3" Margin="0,0,0,12">
+                            <ItemsControl ItemsSource="{Binding Blocks}"
+                                          BorderThickness="0" Background="Transparent"
+                                          HorizontalContentAlignment="Stretch"
+                                          ScrollViewer.CanContentScroll="True"
+                                          VirtualizingStackPanel.IsVirtualizing="True"
+                                          VirtualizingStackPanel.VirtualizationMode="Recycling">
+                                <ItemsControl.Template>
+                                    <ControlTemplate TargetType="ItemsControl">
+                                        <ScrollViewer CanContentScroll="True" Focusable="False"
+                                                      VerticalScrollBarVisibility="Auto"
+                                                      HorizontalScrollBarVisibility="Disabled"
+                                                      Padding="10,0,10,0">
+                                            <ItemsPresenter />
+                                        </ScrollViewer>
+                                    </ControlTemplate>
+                                </ItemsControl.Template>
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <VirtualizingStackPanel />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Command="{Binding DataContext.ReloadBlockCmd, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                CommandParameter="{Binding}"
+                                                Cursor="Hand" Margin="0,0,0,4" Padding="12,10">
+                                            <Button.Style>
+                                                <Style TargetType="Button">
+                                                    <Setter Property="Template">
+                                                        <Setter.Value>
+                                                            <ControlTemplate TargetType="Button">
+                                                                <Border x:Name="itemBd" CornerRadius="6" Padding="{TemplateBinding Padding}"
+                                                                        Background="Transparent"
+                                                                        BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="1">
+                                                                    <ContentPresenter />
+                                                                </Border>
+                                                                <ControlTemplate.Triggers>
+                                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                                        <Setter TargetName="itemBd" Property="Background" Value="{DynamicResource AccentBrushSubtleLight}" />
+                                                                    </Trigger>
+                                                                    <Trigger Property="IsPressed" Value="True">
+                                                                        <Setter TargetName="itemBd" Property="Background" Value="{DynamicResource AccentBrushSubtle}" />
+                                                                        <Setter TargetName="itemBd" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                                                    </Trigger>
+                                                                </ControlTemplate.Triggers>
+                                                            </ControlTemplate>
+                                                        </Setter.Value>
+                                                    </Setter>
+                                                </Style>
+                                            </Button.Style>
+                                            <DockPanel>
+                                                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+                                                    <Border Background="{DynamicResource AccentBrushSubtle}" CornerRadius="3"
+                                                            Padding="5,2" Margin="4,0,0,0">
+                                                        <TextBlock Text="{Binding TypeName}" FontSize="{DynamicResource FontSizeCaption}" FontWeight="SemiBold"
+                                                                   Foreground="{DynamicResource AccentBrush}" />
+                                                    </Border>
+                                                    <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="3"
+                                                            Padding="5,2" Margin="4,0,0,0"
+                                                            BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="1">
+                                                        <TextBlock Text="{Binding Language}" FontSize="{DynamicResource FontSizeCaption}"
+                                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                    </Border>
+                                                </StackPanel>
+                                                <TextBlock Text="&#xE943;" FontFamily="{StaticResource FluentIconFont}"
+                                                           FontSize="{DynamicResource FontSizeBody}" VerticalAlignment="Center" Margin="0,0,8,0"
+                                                           Foreground="{DynamicResource AccentBrush}" />
+                                                <TextBlock Text="{Binding Name}" VerticalAlignment="Center" FontSize="{DynamicResource FontSizeBody}"
+                                                           TextTrimming="CharacterEllipsis" />
+                                            </DockPanel>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <!-- 空态 -->
+                            <TextBlock Text="暂无程序块&#x0a;点刷新或检查 PLC 连接"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" FontSize="{DynamicResource FontSizeSmall}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Top" IsHitTestVisible="False"
+                                       TextAlignment="Center" Margin="0,40,0,0">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Blocks.Count}" Value="0">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                    </Grid>
+                </Grid>
+            </Border>
+
+            <GridSplitter Grid.Column="1" Background="Transparent" HorizontalAlignment="Stretch"
+                          ShowsPreview="True" ResizeBehavior="PreviousAndNext" />
+
+            <!-- ════════════ 右：详情区 ════════════ -->
+            <Border Grid.Column="2" Style="{StaticResource AccentCardStyle}" Padding="0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <!-- 信息条（固定顶部） -->
+                    <Grid Grid.Row="0" Margin="20,16,20,14"
+                          Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibleCollapsed}}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <TextBlock Grid.Column="0" Text="{Binding SelectedBlockName}" FontSize="{DynamicResource FontSizeSection}" FontWeight="SemiBold"
+                                   VerticalAlignment="Center" Margin="0,0,12,0" />
+                        <Border Grid.Column="1" Background="{DynamicResource AccentBrushSubtle}" CornerRadius="3"
+                                Padding="6,2" VerticalAlignment="Center" Margin="0,0,8,0">
+                            <TextBlock Text="{Binding BlockLanguage, StringFormat='{}{0}'}" FontSize="{DynamicResource FontSizeCaption}"
+                                       Foreground="{DynamicResource AccentBrush}" />
+                        </Border>
+                        <Border Grid.Column="2" Background="{DynamicResource AccentBrushSubtle}" CornerRadius="3"
+                                Padding="6,2" VerticalAlignment="Center" Margin="0,0,8,0"
+                                Visibility="{Binding BlockNumber, Converter={StaticResource EmptyToCollapsed}}">
+                            <TextBlock Text="{Binding BlockNumber, StringFormat='编号 {0}'}" FontSize="{DynamicResource FontSizeCaption}"
+                                       Foreground="{DynamicResource AccentBrush}" />
+                        </Border>
+                        <TextBlock Grid.Column="3" Text="{Binding BlockAuthor, StringFormat='作者: {0}'}" FontSize="{DynamicResource FontSizeSmall}"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,12,0"
+                                   Visibility="{Binding BlockAuthor, Converter={StaticResource EmptyToCollapsed}}" />
+                        <Border Grid.Column="4" CornerRadius="3" Padding="6,2" VerticalAlignment="Center" Margin="0,0,12,0">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="Background" Value="{DynamicResource StatusGoodBackgroundBrush}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding BlockConsistent}" Value="待编译">
+                                            <Setter Property="Background" Value="{DynamicResource StatusWaitingBackgroundBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <TextBlock Text="{Binding BlockConsistent}" FontSize="{DynamicResource FontSizeCaption}" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource StatusGoodForegroundBrush}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="{DynamicResource StatusGoodForegroundBrush}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding BlockConsistent}" Value="待编译">
+                                                <Setter Property="Foreground" Value="{DynamicResource StatusWaitingForegroundBrush}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Border>
+
+                        <Button Grid.Column="6" Content="删除" Command="{Binding DeleteBlockCmd}"
+                                FontSize="{DynamicResource FontSizeSmall}" Padding="14,6" Cursor="Hand"
+                                Style="{StaticResource DangerButtonStyle}"
+                                VerticalAlignment="Center" />
+                    </Grid>
+
+                    <!-- 未选中时的空态 -->
+                    <StackPanel Grid.Row="0" Margin="20,16,20,14"
+                                Visibility="{Binding HasSelection, Converter={StaticResource InverseBoolToCollapsed}}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE710;" Style="{StaticResource CardSectionIconStyle}" />
+                            <TextBlock Text="程序块详情" Style="{StaticResource SectionHeaderStyle}" Margin="0" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <TextBlock Text="点击左侧列表中的块名查看详情和 XML 源码" FontSize="{DynamicResource FontSizeSmall}"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" Margin="28,4,0,0" />
+                    </StackPanel>
+
+                    <!-- 内容区：XML 源码 + 交叉引用切换 -->
+                    <Grid Grid.Row="1" Margin="20,0,20,12"
+                          Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibleCollapsed}}">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+
+                        <!-- 分段切换按钮 -->
+                        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,10">
+                            <Button Content="XML 源码" Command="{Binding SetXmlViewCmd}" CommandParameter="true" Cursor="Hand"
+                                    FontSize="{DynamicResource FontSizeSmall}" Padding="14,7">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource CompactButtonStyle}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsXmlView}" Value="False">
+                                                <Setter Property="Opacity" Value="0.5" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                            <Button Content="交叉引用" Command="{Binding SetXmlViewCmd}" CommandParameter="false" Cursor="Hand" Margin="8,0,0,0"
+                                    FontSize="{DynamicResource FontSizeSmall}" Padding="14,7"
+                                    ToolTip="切换后自动查询当前块的引用关系">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource CompactButtonStyle}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsXmlView}" Value="True">
+                                                <Setter Property="Opacity" Value="0.5" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                        </StackPanel>
+
+                        <!-- XML 源码面板 -->
+                        <Border Grid.Row="1"
+                                Background="{DynamicResource CardBackgroundBrush}"
+                                BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="1" CornerRadius="6"
+                                Visibility="{Binding IsXmlView, Converter={StaticResource BoolToVisibleCollapsed}}">
+                            <RichTextBox helpers:XmlRichTextBoxHelper.HighlightedText="{Binding BlockXml}"
+                                         IsReadOnly="True" IsDocumentEnabled="False"
+                                         FontFamily="{DynamicResource CodeFontFamily}" FontSize="{DynamicResource FontSizeSmall}"
+                                         VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                                         Padding="14,10" BorderThickness="0" Background="Transparent" />
+                        </Border>
+
+                        <!-- 交叉引用结果面板：树形表格，与 TIA Portal 交叉引用结构一致 -->
+                        <Border Grid.Row="1"
+                                Background="{DynamicResource CardBackgroundBrush}"
+                                BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="1" CornerRadius="6"
+                                Visibility="{Binding IsXmlView, Converter={StaticResource InverseBoolToCollapsed}}">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="*" />
+                                    </Grid.RowDefinitions>
+
+                                    <!-- 表头：与 TIA Portal 列对应 -->
+                                    <Border Grid.Row="0" Background="{DynamicResource AccentBrushSubtle}" BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="0,0,0,1" Padding="0">
+                                    <Grid Height="34" Margin="3,0,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="3*" />
+                                            <ColumnDefinition Width="1.6*" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="0.8*" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="1.2*" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="对象" FontWeight="SemiBold" FontSize="{DynamicResource FontSizeSmall}"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" Margin="18,0,8,0" />
+                                        <TextBlock Grid.Column="1" Text="引用位置" FontWeight="SemiBold" FontSize="{DynamicResource FontSizeSmall}"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" Margin="8,0" />
+                                        <TextBlock Grid.Column="2" Text="引用类型" FontWeight="SemiBold" FontSize="{DynamicResource FontSizeSmall}"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" Margin="8,0" />
+                                        <TextBlock Grid.Column="3" Text="作为" FontWeight="SemiBold" FontSize="{DynamicResource FontSizeSmall}"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" Margin="8,0" />
+                                        <TextBlock Grid.Column="4" Text="访问" FontWeight="SemiBold" FontSize="{DynamicResource FontSizeSmall}"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" Margin="8,0" />
+                                        <TextBlock Grid.Column="5" Text="地址" FontWeight="SemiBold" FontSize="{DynamicResource FontSizeSmall}"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" Margin="8,0" />
+                                        <TextBlock Grid.Column="6" Text="类型" FontWeight="SemiBold" FontSize="{DynamicResource FontSizeSmall}"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" Margin="8,0" />
+                                        <TextBlock Grid.Column="7" Text="设备" FontWeight="SemiBold" FontSize="{DynamicResource FontSizeSmall}"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" Margin="8,0" />
+                                    </Grid>
+                                </Border>
+
+                                    <TreeView Grid.Row="1" ItemsSource="{Binding XrefTree}" Padding="0,2,0,4"
+                                                  Background="Transparent" BorderThickness="0"
+                                                  VirtualizingStackPanel.IsVirtualizing="True"
+                                                  VirtualizingStackPanel.VirtualizationMode="Recycling">
+                                            <TreeView.Resources>
+                                                <HierarchicalDataTemplate DataType="{x:Type vm:XrefSourceNode}" ItemsSource="{Binding References}">
+                                                    <Grid Height="30">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="3*" />
+                                                            <ColumnDefinition Width="1.6*" />
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="0.8*" />
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="1.2*" />
+                                                            <ColumnDefinition Width="*" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Grid.Column="0" Text="{Binding Source}" FontWeight="SemiBold" FontSize="{DynamicResource FontSizeBody}"
+                                                                   Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" Margin="18,0,8,0" />
+                                                        <TextBlock Grid.Column="5" Text="{Binding SourceAddress}" FontSize="{DynamicResource FontSizeSmall}"
+                                                                   Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="8,0" />
+                                                        <TextBlock Grid.Column="6" Text="{Binding SourceType}" FontSize="{DynamicResource FontSizeSmall}"
+                                                                   Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="8,0" />
+                                                        <TextBlock Grid.Column="7" Text="{Binding SourceDevice}" FontSize="{DynamicResource FontSizeSmall}"
+                                                                   Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="8,0" />
+                                                    </Grid>
+                                                    <HierarchicalDataTemplate.ItemTemplate>
+                                                        <HierarchicalDataTemplate DataType="{x:Type vm:XrefRefNode}" ItemsSource="{Binding Locations}">
+                                                            <Grid Height="28">
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="3*" />
+                                                                    <ColumnDefinition Width="1.6*" />
+                                                                    <ColumnDefinition Width="*" />
+                                                                    <ColumnDefinition Width="*" />
+                                                                    <ColumnDefinition Width="0.8*" />
+                                                                    <ColumnDefinition Width="*" />
+                                                                    <ColumnDefinition Width="1.2*" />
+                                                                    <ColumnDefinition Width="*" />
+                                                                </Grid.ColumnDefinitions>
+                                                                <TextBlock Grid.Column="0" Text="{Binding Referenced}" FontSize="{DynamicResource FontSizeBody}"
+                                                                           Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" Margin="36,0,8,0" />
+                                                                <TextBlock Grid.Column="5" Text="{Binding RefAddress}" FontSize="{DynamicResource FontSizeSmall}"
+                                                                           Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="8,0" />
+                                                                <TextBlock Grid.Column="6" Text="{Binding RefType}" FontSize="{DynamicResource FontSizeSmall}"
+                                                                           Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="8,0" />
+                                                                <TextBlock Grid.Column="7" Text="{Binding RefDevice}" FontSize="{DynamicResource FontSizeSmall}"
+                                                                           Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="8,0" />
+                                                            </Grid>
+                                                            <HierarchicalDataTemplate.ItemTemplate>
+                                                                <DataTemplate DataType="{x:Type vm:XrefLocationNode}">
+                                                                    <Grid Height="26">
+                                                                        <Grid.ColumnDefinitions>
+                                                                            <ColumnDefinition Width="3*" />
+                                                                            <ColumnDefinition Width="1.6*" />
+                                                                            <ColumnDefinition Width="*" />
+                                                                            <ColumnDefinition Width="*" />
+                                                                            <ColumnDefinition Width="0.8*" />
+                                                                            <ColumnDefinition Width="*" />
+                                                                            <ColumnDefinition Width="1.2*" />
+                                                                            <ColumnDefinition Width="*" />
+                                                                        </Grid.ColumnDefinitions>
+                                                                        <TextBlock Grid.Column="0" Text="{Binding Location}" FontSize="{DynamicResource FontSizeSmall}"
+                                                                                   Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="54,0,8,0" />
+                                                                        <TextBlock Grid.Column="1" Text="{Binding ReferenceLocation}" FontSize="{DynamicResource FontSizeSmall}"
+                                                                                   Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="8,0" />
+                                                                        <TextBlock Grid.Column="2" Text="{Binding ReferenceType}" FontSize="{DynamicResource FontSizeSmall}"
+                                                                                   Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="8,0" />
+                                                                        <TextBlock Grid.Column="3" Text="{Binding ReferencedAsName}" FontSize="{DynamicResource FontSizeSmall}"
+                                                                                   Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="8,0" />
+                                                                        <Border Grid.Column="4" CornerRadius="3" Padding="9,2" Margin="8,2" VerticalAlignment="Center"
+                                                                                Visibility="{Binding Access, Converter={StaticResource EmptyToCollapsed}}">
+                                                                            <Border.Style>
+                                                                                <Style TargetType="Border">
+                                                                                    <Setter Property="Background" Value="{DynamicResource StatusGoodBackgroundBrush}" />
+                                                                                    <Style.Triggers>
+                                                                                        <DataTrigger Binding="{Binding Access}" Value="Write">
+                                                                                            <Setter Property="Background" Value="{DynamicResource StatusWaitingBackgroundBrush}" />
+                                                                                        </DataTrigger>
+                                                                                        <DataTrigger Binding="{Binding Access}" Value="ReadWrite">
+                                                                                            <Setter Property="Background" Value="{DynamicResource StatusBadBackgroundBrush}" />
+                                                                                        </DataTrigger>
+                                                                                    </Style.Triggers>
+                                                                                </Style>
+                                                                            </Border.Style>
+                                                                            <TextBlock Text="{Binding Access}" FontSize="{DynamicResource FontSizeCaption}" FontWeight="SemiBold" VerticalAlignment="Center" HorizontalAlignment="Center">
+                                                                                <TextBlock.Style>
+                                                                                    <Style TargetType="TextBlock">
+                                                                                        <Setter Property="Foreground" Value="{DynamicResource StatusGoodForegroundBrush}" />
+                                                                                        <Style.Triggers>
+                                                                                            <DataTrigger Binding="{Binding Access}" Value="Write">
+                                                                                                <Setter Property="Foreground" Value="{DynamicResource StatusWaitingForegroundBrush}" />
+                                                                                            </DataTrigger>
+                                                                                            <DataTrigger Binding="{Binding Access}" Value="ReadWrite">
+                                                                                                <Setter Property="Foreground" Value="{DynamicResource StatusBadForegroundBrush}" />
+                                                                                            </DataTrigger>
+                                                                                        </Style.Triggers>
+                                                                                    </Style>
+                                                                                </TextBlock.Style>
+                                                                            </TextBlock>
+                                                                        </Border>
+                                                                    </Grid>
+                                                                </DataTemplate>
+                                                            </HierarchicalDataTemplate.ItemTemplate>
+                                                        </HierarchicalDataTemplate>
+                                                    </HierarchicalDataTemplate.ItemTemplate>
+                                                </HierarchicalDataTemplate>
+                                            </TreeView.Resources>
+                                            <TreeView.ItemContainerStyle>
+                                                <Style TargetType="TreeViewItem" BasedOn="{StaticResource XrefTreeViewItemStyle}" />
+                                            </TreeView.ItemContainerStyle>
+                                        </TreeView>
+
+                                        <!-- 空状态 -->
+                                        <TextBlock Grid.Row="1" Text="暂无交叉引用数据"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" FontSize="{DynamicResource FontSizeSmall}"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,40,0,0">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding XrefTree.Count}" Value="0">
+                                                            <Setter Property="Visibility" Value="Visible" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                </Grid>
+                            </ScrollViewer>
+                        </Border>
+                    </Grid>
+
+                    <!-- 底部操作栏 -->
+                    <Border Grid.Row="2" Padding="20,10,20,16"
+                            BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="0,1,0,0">
+                        <WrapPanel Orientation="Horizontal">
+                            <Button Content="新建块" Command="{Binding CreateBlockCmd}"
+                                    Style="{StaticResource CompactButtonStyle}" Margin="0,0,8,4"
+                                    VerticalAlignment="Center" ToolTip="在线创建 FB / FC / OB（SCL）或 DB（成员表格）" />
+                            <Button Content="导出此块" Command="{Binding ExportBlockCmd}"
+                                    Style="{StaticResource CompactButtonStyle}" Margin="0,0,8,4"
+                                    VerticalAlignment="Center" ToolTip="导出当前块到 XML 文件" />
+                            <Button Content="导入文件" Command="{Binding ImportFileCmd}"
+                                    Style="{StaticResource CompactButtonStyle}" Margin="0,0,8,4"
+                                    VerticalAlignment="Center" ToolTip="从 XML 文件导入块（支持多选）" />
+                            <Button Content="批量导出" Command="{Binding ExportAllCmd}"
+                                    Style="{StaticResource CompactButtonStyle}" Margin="0,0,8,4"
+                                    VerticalAlignment="Center" ToolTip="导出所有块到目录" />
+                        </WrapPanel>
+                    </Border>
+
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

@@ -1,0 +1,41 @@
+<Project>
+  <!--
+    Openness 公共 API 目录配置（每台机器可能不同，切勿硬编码）。
+    解析优先级：
+      1. 环境变量 OPENNESS_SDK_DIR（推荐：在系统/用户环境变量里设一次，仓库无需改动）
+      2. 本仓库根目录下的 Directory.Build.props.local（本机专用，已 gitignore）
+      3. 下方兜底默认路径（Portal V18）
+    各项目通过 $(OpennessDir) 引用 Siemens.Engineering.dll。
+  -->
+  <PropertyGroup>
+    <!-- 1) 环境变量优先 -->
+    <OpennessDir Condition="'$(OpennessDir)' == ''">$(OPENNESS_SDK_DIR)</OpennessDir>
+  </PropertyGroup>
+
+  <!-- 2) 本机本地覆盖文件（不入库）。示例内容：
+       <Project><PropertyGroup>
+         <OpennessDir>C:\Program Files\Siemens\Automation\Portal V19\PublicAPI\V19</OpennessDir>
+       </PropertyGroup></Project>
+  -->
+  <Import Project="Directory.Build.props.local" Condition="Exists('Directory.Build.props.local')" />
+
+  <PropertyGroup>
+    <!-- 3) 兜底默认 -->
+    <OpennessDir Condition="'$(OpennessDir)' == ''">C:\Program Files\Siemens\Automation\Portal V18\PublicAPI\V18</OpennessDir>
+  </PropertyGroup>
+
+  <!-- 统一的应用元数据（所有项目继承）。
+       发布前在这里集中改版本号，右键 exe 属性→详细信息即可看到。
+       AssemblyVersion/FileVersion 必须跟 VersionPrefix 同步，否则 UpdateService
+       用 Assembly.GetName().Version 比对远端 release tag 会恒为「有新版本」。 -->
+  <PropertyGroup>
+    <VersionPrefix>1.0.2</VersionPrefix>
+    <Version>$(VersionPrefix)</Version>
+    <AssemblyVersion>$(VersionPrefix).0</AssemblyVersion>
+    <FileVersion>$(VersionPrefix).0</FileVersion>
+    <Company>工业碳基生命体</Company>
+    <Product>枢途 — TIA Portal 自动化生成台</Product>
+    <Copyright>Copyright © 2026 工业碳基生命体</Copyright>
+    <NeutralLanguage>zh-CN</NeutralLanguage>
+  </PropertyGroup>
+</Project>

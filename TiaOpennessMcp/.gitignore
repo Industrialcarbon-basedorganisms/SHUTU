@@ -1,0 +1,10 @@
+bin/
+obj/
+build.log
+out.txt
+err.txt
+inspect.txt
+test_input.txt
+*.user
+generated/
+TiaOpennessMcp.log

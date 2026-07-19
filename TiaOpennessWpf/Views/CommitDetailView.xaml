@@ -1,0 +1,53 @@
+﻿<UserControl x:Class="TiaOpennessWpf.Views.CommitDetailView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             mc:Ignorable="d" d:DesignHeight="500" d:DesignWidth="620">
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" MinHeight="120" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="2*" MinHeight="100" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- 提交标识 -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,14">
+            <TextBlock Text="提交 SHA" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource TextSecondaryBrush}" />
+            <TextBlock Text="{Binding Sha}" FontSize="{DynamicResource FontSizeBody}" FontWeight="SemiBold"
+                       Foreground="{DynamicResource AccentBrush}" TextWrapping="Wrap" Margin="0,2,0,0" />
+            <TextBlock Text="{Binding Date}" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,3,0,0" />
+        </StackPanel>
+
+        <!-- 变更文件清单 -->
+        <TextBlock Grid.Row="1" Text="{Binding Files.Count, StringFormat='变更文件（共 {0} 个）'}"
+                   Style="{StaticResource SectionHeaderStyle}" Margin="0,0,0,6" />
+        <Border Grid.Row="2" BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="1"
+                Background="{DynamicResource CardBackgroundBrush}" CornerRadius="6" Padding="6">
+            <ListBox ItemsSource="{Binding Files}" BorderThickness="0" Background="Transparent"
+                     ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                     ScrollViewer.VerticalScrollBarVisibility="Auto">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock FontSize="{DynamicResource FontSizeCaption}" FontFamily="{DynamicResource CodeFontFamily}"
+                                   Text="{Binding}" />
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Border>
+
+        <!-- 完整提交信息 -->
+        <TextBlock Grid.Row="3" Text="提交信息" Style="{StaticResource SectionHeaderStyle}" Margin="0,14,0,6" />
+        <TextBox Grid.Row="4" Text="{Binding Message}" Style="{StaticResource CodeBoxStyle}"
+                 IsReadOnly="True" TextWrapping="Wrap" Padding="12"
+                 VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                 FontFamily="{DynamicResource CodeFontFamily}" FontSize="{DynamicResource FontSizeSmall}" />
+
+        <!-- 关闭 -->
+        <Button Grid.Row="5" Content="关闭" HorizontalAlignment="Right" Margin="0,14,0,0"
+                Click="Close_Click" Style="{StaticResource SecondaryButtonStyle}" Padding="20,6" />
+    </Grid>
+</UserControl>

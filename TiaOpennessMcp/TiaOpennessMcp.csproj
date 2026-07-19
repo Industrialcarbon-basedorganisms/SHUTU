@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- TIA Portal Openness（V15 ~ V20）始终基于 .NET Framework 4.x，
+         Siemens 未迁移到 .NET Core/5+，因此所有版本均使用 net48。
+         运行时通过 AssemblyResolve 动态加载本机已安装版本（最高优先）的 Siemens.Engineering.dll。 -->
+    <TargetFramework>net48</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <AssemblyName>TiaOpennessMcp</AssemblyName>
+    <RootNamespace>TiaOpennessMcp</RootNamespace>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AssemblyTitle>TIA Portal Openness MCP Server</AssemblyTitle>
+    <Description>MCP server that lets an AI generate TIA Portal (博途) programs via the Openness API.</Description>
+    <!-- OpennessDir 由仓库根 Directory.Build.props 提供（环境变量 / 本机 .local / 默认）。
+         如需本机专用路径，请创建 Directory.Build.props.local（已 gitignore），不要在此硬编码。 -->
+  </PropertyGroup>
+
+  <!-- 路径缺失时给出明确提示，避免报出费解的 CS0246。 -->
+  <Target Name="WarnIfOpennessMissing" BeforeTargets="CoreCompile" Condition="!Exists('$(OpennessDir)')">
+    <Warning Text="Openness 目录 '$(OpennessDir)' 不存在或无效。请设置环境变量 OPENNESS_SDK_DIR，或在仓库根创建 Directory.Build.props.local 指向 TIA Portal Openness 公共 API 目录（如 ...\Portal V18\PublicAPI\V18）。" />
+  </Target>
+
+  <ItemGroup>
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Private=false：不把 Siemens.Engineering.dll 复制到 bin。
+         原因：Siemens 的 Openness 程序集不允许随开源项目再分发（LICENSE 已声明）。
+         运行时由 OpennessAssemblyResolver 从用户本机已安装的 TIA Portal 公共 API 目录加载。
+         编译期仍需 HintPath 指向开发者本机的 Openness SDK 才能通过编译。 -->
+    <Reference Include="Siemens.Engineering">
+      <HintPath>$(OpennessDir)\Siemens.Engineering.dll</HintPath>
+      <Private>false</Private>
+      <!-- ExcludeAssets=compile 时仍需 HintPath 提供元数据；这里仅禁止 CopyToOutput -->
+    </Reference>
+  </ItemGroup>
+
+</Project>

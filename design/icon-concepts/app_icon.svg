@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  博途匠 / TIA Openness 程序生成器 — 应用图标 v7
+  正六边形 + 蓝紫渐变 + 白色梯形图常开触点（放大两号：竖杠更高、横线更长）
+  配色：亮蓝 #3B82F6 → 紫罗兰 #8B5CF6
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="hex" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3B82F6"/>
+      <stop offset="1" stop-color="#8B5CF6"/>
+    </linearGradient>
+  </defs>
+
+  <!-- 正六边形（R=124，pointy-top） -->
+  <polygon points="128,4 235,66 235,190 128,252 21,190 21,66"
+           fill="url(#hex)"/>
+
+  <!-- 白色梯形图常开触点（放大两号：竖杠 y=80~176 高96，横线长 52，描边 18） -->
+  <g stroke="#FFFFFF" stroke-width="18" stroke-linecap="round" fill="none">
+    <line x1="52" y1="128" x2="104" y2="128"/>
+    <line x1="104" y1="80" x2="104" y2="176"/>
+    <line x1="152" y1="80" x2="152" y2="176"/>
+    <line x1="152" y1="128" x2="204" y2="128"/>
+  </g>
+</svg>

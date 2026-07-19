@@ -1,0 +1,23 @@
+using System.Globalization;
+using System.Windows;
+using System.Windows.Data;
+
+namespace TiaOpennessWpf.Converters;
+
+/// <summary>
+/// 空字符串/null → Visibility.Collapsed；非空 → Visible。
+/// 用于可选文案：有内容才显示，无内容折叠（不占空间）。
+/// </summary>
+public sealed class EmptyToCollapsedConverter : IValueConverter
+{
+    public static readonly EmptyToCollapsedConverter Instance = new();
+
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        var isNullOrEmpty = string.IsNullOrEmpty(value as string);
+        return isNullOrEmpty ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => throw new NotSupportedException();
+}

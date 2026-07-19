@@ -1,0 +1,82 @@
+﻿<UserControl x:Class="TiaOpennessWpf.Views.DiagnosticsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:prism="http://prismlibrary.com/"
+             xmlns:vm="clr-namespace:TiaOpennessWpf.ViewModels"
+             mc:Ignorable="d" d:DesignHeight="640" d:DesignWidth="900"
+             prism:ViewModelLocator.AutoWireViewModel="True">
+    <UserControl.Resources>
+        <DataTemplate DataType="{x:Type vm:OperationItem}">
+            <Button Command="{Binding DataContext.ClickCmd, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                    CommandParameter="{Binding}" Style="{StaticResource CompactButtonStyle}"
+                    Margin="0,0,10,10" MinWidth="130" Padding="16,10" HorizontalContentAlignment="Left"
+                    ToolTip="{Binding Title}">
+                <StackPanel>
+                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="{DynamicResource FontSizeBody}" />
+                    <TextBlock Text="{Binding Description}" FontSize="{DynamicResource FontSizeCaption}"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               TextWrapping="Wrap" MaxWidth="200" Margin="0,2,0,0" />
+                </StackPanel>
+            </Button>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid Margin="32,28">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" MinHeight="200" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,24">
+            <Border Style="{StaticResource PageIconBorderStyle}">
+                <TextBlock Text="&#xE9D9;" Style="{StaticResource FluentIconTextStyle}"
+                           FontSize="{DynamicResource FontSizePageIcon}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                           Foreground="{DynamicResource AccentBrush}" />
+            </Border>
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="诊断与信息" Style="{StaticResource PageHeaderStyle}" />
+                <TextBlock Text="门户诊断 / 事件 / 版本 / 校验和 / 在线参数 / 只读状态（手册 5.2 / 5.11.2）"
+                           Style="{StaticResource PageSubtitleStyle}" />
+            </StackPanel>
+        </StackPanel>
+
+        <Border Grid.Row="1" Style="{StaticResource AccentCardStyle}" Padding="20">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                    <TextBlock Text="&#xE94D;" Style="{StaticResource CardSectionIconStyle}" />
+                    <TextBlock Text="诊断操作" Style="{StaticResource SectionHeaderStyle}" Margin="0" VerticalAlignment="Center" />
+                </StackPanel>
+                <!-- 操作按钮区补 ScrollViewer + MaxHeight，与 BlockProtection/Certificate 等同类页一致（修复原无滚动按钮多时挤压结果区） -->
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" MaxHeight="280">
+                    <ItemsControl ItemsSource="{Binding Operations}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                </ScrollViewer>
+            </StackPanel>
+        </Border>
+
+        <Border Grid.Row="2" Style="{StaticResource AccentCardStyle}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,10">
+                    <TextBlock Text="&#xE7AC;" Style="{StaticResource CardSectionIconStyle}" />
+                    <TextBlock Text="查询结果" Style="{StaticResource SectionHeaderStyle}" Margin="0" VerticalAlignment="Center" />
+                </StackPanel>
+                <TextBox Grid.Row="1" Text="{Binding ResultText}" Style="{StaticResource CodeBoxStyle}"
+                         IsReadOnly="True" Padding="14"
+                         VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                         FontFamily="{DynamicResource CodeFontFamily}" FontSize="{DynamicResource FontSizeBody}" />
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

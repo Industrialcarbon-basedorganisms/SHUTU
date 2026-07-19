@@ -1,0 +1,96 @@
+<UserControl x:Class="PlcHmi.Framework.UI.Views.TrendView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid x:Name="LayoutRoot" Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- ===== 变量选择栏 ===== -->
+        <Border Grid.Row="0" Style="{StaticResource CardStyle}" Margin="0,0,0,8">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="监测变量" Style="{StaticResource ConfigLabelStyle}" VerticalAlignment="Center" />
+                <ComboBox x:Name="VariableComboBox"
+                          ItemsSource="{Binding AvailableVariables}"
+                          SelectedItem="{Binding SelectedVariable}"
+                          DisplayMemberPath="DisplayName"
+                          Width="300" FontSize="{DynamicResource FontSizeBody}" VerticalAlignment="Center" />
+                <Button Content="刷新列表" Command="{Binding RefreshVariablesCommand}"
+                        Style="{StaticResource PrimaryButtonStyle}" Margin="12,0,0,0" />
+                <Button Content="清空" Command="{Binding ClearCommand}"
+                        Padding="20,8" FontSize="{DynamicResource FontSizeBody}" Cursor="Hand" Margin="8,0,0,0" />
+            </StackPanel>
+        </Border>
+
+        <!-- ===== 统计卡片 ===== -->
+        <UniformGrid Grid.Row="1" Columns="4" Rows="1" Margin="0,0,0,8">
+            <Border Style="{StaticResource CardStyle}" Margin="0,0,8,0">
+                <StackPanel>
+                    <TextBlock Text="{Binding CurrentValueText}" Style="{StaticResource StatValueTextStyle}"
+                               Foreground="{DynamicResource AccentBrush}" />
+                    <TextBlock Text="当前值" Style="{StaticResource StatLabelTextStyle}" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource CardStyle}" Margin="4,0,8,0">
+                <StackPanel>
+                    <TextBlock Text="{Binding MinValue}" Style="{StaticResource StatValueTextStyle}" FontSize="{DynamicResource FontSizeTitle}" />
+                    <TextBlock Text="最小值" Style="{StaticResource StatLabelTextStyle}" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource CardStyle}" Margin="4,0,8,0">
+                <StackPanel>
+                    <TextBlock Text="{Binding MaxValue}" Style="{StaticResource StatValueTextStyle}" FontSize="{DynamicResource FontSizeTitle}" />
+                    <TextBlock Text="最大值" Style="{StaticResource StatLabelTextStyle}" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource CardStyle}" Margin="4,0,0,0">
+                <StackPanel>
+                    <TextBlock Text="{Binding SampleCount}" Style="{StaticResource StatValueTextStyle}" FontSize="{DynamicResource FontSizeTitle}" />
+                    <TextBlock Text="采样点数" Style="{StaticResource StatLabelTextStyle}" />
+                </StackPanel>
+            </Border>
+        </UniformGrid>
+
+        <!-- ===== 曲线图区域（Canvas + Polyline，无外部图表库依赖） ===== -->
+        <Border Grid.Row="2" Style="{StaticResource CardStyle}" Padding="0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <!-- 时间范围标签 -->
+                <TextBlock Grid.Row="0" Text="{Binding TimeRangeText}" FontSize="{DynamicResource FontSizeSmall}"
+                           FontFamily="Consolas" Margin="16,8,16,4"
+                           Foreground="{DynamicResource TextSecondaryBrush}" />
+
+                <!-- Canvas 曲线：Viewbox 自动缩放 600x200 虚拟坐标到容器大小 -->
+                <Viewbox Grid.Row="1" Stretch="Fill" Margin="8,0,8,8">
+                    <Canvas Width="600" Height="200" Background="{DynamicResource InputBackgroundBrush}" ClipToBounds="True">
+                        <!-- 水平网格线（4 条） -->
+                        <Line X1="0" Y1="0" X2="600" Y2="0" Stroke="{DynamicResource StrokeBrush}" StrokeThickness="0.5" />
+                        <Line X1="0" Y1="50" X2="600" Y2="50" Stroke="{DynamicResource StrokeBrush}" StrokeThickness="0.5" />
+                        <Line X1="0" Y1="100" X2="600" Y2="100" Stroke="{DynamicResource StrokeBrush}" StrokeThickness="0.5" />
+                        <Line X1="0" Y1="150" X2="600" Y2="150" Stroke="{DynamicResource StrokeBrush}" StrokeThickness="0.5" />
+                        <Line X1="0" Y1="200" X2="600" Y2="200" Stroke="{DynamicResource StrokeBrush}" StrokeThickness="0.5" />
+
+                        <!-- 趋势曲线（Polyline Points 绑定） -->
+                        <Polyline Points="{Binding ChartPoints}"
+                                  Stroke="{DynamicResource AccentBrush}"
+                                  StrokeThickness="1.5"
+                                  StrokeLineJoin="Round"
+                                  StrokeEndLineCap="Round" />
+                    </Canvas>
+                </Viewbox>
+            </Grid>
+        </Border>
+
+        <!-- ===== 底部提示 ===== -->
+        <TextBlock Grid.Row="3" FontSize="{DynamicResource FontSizeCaption}" Margin="0,8,0,0"
+                   Foreground="{DynamicResource TextSecondaryBrush}"
+                   Text="提示：选择变量后自动开始记录。环形缓冲区保留最近 600 个采样点（约 10 分钟）。" />
+    </Grid>
+</UserControl>

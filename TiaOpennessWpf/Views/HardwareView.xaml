@@ -1,0 +1,151 @@
+﻿<UserControl x:Class="TiaOpennessWpf.Views.HardwareView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:vm="clr-namespace:TiaOpennessWpf.ViewModels"
+             xmlns:controls="clr-namespace:TiaOpennessWpf.Controls"
+             xmlns:prism="http://prismlibrary.com/"
+             mc:Ignorable="d" d:DesignHeight="600" d:DesignWidth="900"
+             prism:ViewModelLocator.AutoWireViewModel="True">
+    <UserControl.Resources>
+        <!-- 树节点模板：文件夹节点 vs 叶子节点 -->
+        <HierarchicalDataTemplate DataType="{x:Type vm:HardwareTreeNode}"
+                                  ItemsSource="{Binding Children}">
+            <StackPanel Orientation="Horizontal">
+                <!-- 文件夹/叶子图标 -->
+                <TextBlock VerticalAlignment="Center" Margin="0,0,6,0">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Text" Value="&#xE8B7;" />
+                            <Setter Property="FontFamily" Value="{StaticResource FluentIconFont}" />
+                            <Setter Property="FontSize" Value="{DynamicResource FontSizeMedium}" />
+                            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsLeaf}" Value="True">
+                                    <Setter Property="Text" Value="&#xE9D9;" />
+                                    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+                <!-- 节点名称 -->
+                <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                <!-- 叶子节点显示订货号 -->
+                <TextBlock VerticalAlignment="Center" Margin="8,0,0,0"
+                           FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource TextSecondaryBrush}"
+                           Text="{Binding ArticleNumber, StringFormat='  {0}'}">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsLeaf}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </StackPanel>
+        </HierarchicalDataTemplate>
+    </UserControl.Resources>
+
+    <Grid Margin="32,28">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- 页头 -->
+        <DockPanel LastChildFill="True" Grid.Row="0" Margin="0,0,0,16">
+            <controls:HelpButton DockPanel.Dock="Right" VerticalAlignment="Center" Margin="0,0,0,0">
+                <controls:HelpButton.Steps>
+                    <controls:GuideStep Number="1" Text="先在「连接/项目」页选中 PLC" />
+                    <controls:GuideStep Number="2" Text="「搜索硬件」按订货号/关键字找模块" />
+                    <controls:GuideStep Number="3" Text="选中机架插槽 → 「插入模块」" IsLast="True" />
+                </controls:HelpButton.Steps>
+            </controls:HelpButton>
+            <Border Style="{StaticResource PageIconBorderStyle}">
+                <TextBlock Text="&#xEC26;" Style="{StaticResource FluentIconTextStyle}"
+                           FontSize="{DynamicResource FontSizePageIcon}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                           Foreground="{DynamicResource AccentBrush}" />
+            </Border>
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="硬件配置" Style="{StaticResource PageHeaderStyle}" />
+                <TextBlock Text="管理项目中的 PLC 与设备，选择目标 PLC 后继续编程操作"
+                           Style="{StaticResource PageSubtitleStyle}" />
+            </StackPanel>
+        </DockPanel>
+
+        <!-- 设备列表 -->
+        <Border Grid.Row="1" Style="{StaticResource AccentCardStyle}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <Grid Grid.Row="0" Margin="0,0,0,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Orientation="Horizontal">
+                        <TextBlock Text="&#xE968;" Style="{StaticResource CardSectionIconStyle}" />
+                        <TextBlock Text="设备列表" Style="{StaticResource SectionHeaderStyle}" Margin="0" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <WrapPanel Grid.Column="1" Orientation="Horizontal">
+                        <Button Content="添加 PLC" Command="{Binding OpenAddPlcCmd}"
+                                Style="{StaticResource CompactButtonStyle}" Margin="0,0,8,4"
+                                ToolTip="添加 PLC 设备到项目" />
+                        <Button Content="网络与连接" Command="{Binding OpenNetworkCmd}"
+                                Style="{StaticResource CompactButtonStyle}" Margin="0,0,8,4"
+                                ToolTip="打开网络与连接配置" />
+                        <Button Content="硬件配置详情" Command="{Binding ListHwConfigCmd}"
+                                Style="{StaticResource CompactButtonStyle}" Margin="0,0,8,4"
+                                ToolTip="查看选中 PLC 硬件配置详情" />
+                        <Button Content="IO 系统" Command="{Binding ListIoSystemsCmd}"
+                                Style="{StaticResource CompactButtonStyle}" Margin="0,0,8,4"
+                                ToolTip="列出 IO 系统信息" />
+                        <Button Content="刷新" Command="{Binding ListDevicesCmd}"
+                                Style="{StaticResource CompactButtonStyle}" Margin="0,0,0,4"
+                                ToolTip="刷新设备列表" />
+                    </WrapPanel>
+                </Grid>
+
+                <ListBox Grid.Row="1" ItemsSource="{Binding Devices}" SelectedItem="{Binding SelectedDevice}"
+                         Style="{StaticResource FluentListBoxStyle}" />
+
+                <Button Grid.Row="2" Content="选择此 PLC" Command="{Binding SelectPlcCmd}"
+                        Style="{StaticResource PrimaryButtonStyle}"
+                        HorizontalAlignment="Right" Margin="0,14,0,0"
+                        ToolTip="选中当前 PLC 作为后续操作目标" />
+            </Grid>
+        </Border>
+
+        <!-- 结果区：硬件配置详情/IO系统等返回的长文本，用可滚动 TextBox（原 TextBlock 无限撑高无滚动条） -->
+        <Border Grid.Row="2" Style="{StaticResource AccentCardStyle}" Margin="0,14,0,0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,10">
+                    <TextBlock Text="&#xE7AC;" Style="{StaticResource CardSectionIconStyle}" />
+                    <TextBlock Text="执行结果" Style="{StaticResource SectionHeaderStyle}" Margin="0" VerticalAlignment="Center" />
+                </StackPanel>
+                <TextBox Grid.Row="1" Text="{Binding StatusText}" Style="{StaticResource CodeBoxStyle}"
+                         IsReadOnly="True" MaxHeight="240" VerticalScrollBarVisibility="Auto" />
+            </Grid>
+        </Border>
+
+        <!-- 页面级处理遮罩：覆盖整个页面，绑定 HardwareViewModel.IsBusy -->
+        <ContentControl Template="{StaticResource BusyMaskTemplate}" Grid.RowSpan="3"
+                        Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibleCollapsed}}"
+                        Panel.ZIndex="100" />
+    </Grid>
+</UserControl>
+

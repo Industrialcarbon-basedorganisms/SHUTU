@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="PlcHmi.Framework/PlcHmi.Framework.csproj" />
+  <Project Path="PlcHmi.Net/PlcHmi.Net.csproj" />
+  <Project Path="PlcHmi.Framework.UI/PlcHmi.Framework.UI.csproj" />
+  <Project Path="TiaOpennessMcp/TiaOpennessMcp.csproj" />
+  <Project Path="TiaOpennessWpf/TiaOpennessWpf.csproj" />
+</Solution>

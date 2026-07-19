@@ -1,0 +1,315 @@
+﻿<Window x:Class="TiaOpennessWpf.Views.AddPlcWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:TiaOpennessWpf.ViewModels"
+        Title="添加 PLC CPU"
+        Width="920" Height="720" MinWidth="640" MinHeight="540"
+        ResizeMode="CanResize"
+        WindowStartupLocation="CenterOwner" WindowStyle="None"
+        FontFamily="{DynamicResource AppFontFamily}"
+        Background="{DynamicResource ApplicationBackgroundBrush}">
+    <Window.Resources>
+        <!-- 树节点模板：文件夹节点 vs 叶子节点 -->
+        <HierarchicalDataTemplate DataType="{x:Type vm:HardwareTreeNode}"
+                                  ItemsSource="{Binding Children}">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock VerticalAlignment="Center" Margin="0,0,6,0">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Text" Value="&#xE8B7;" />
+                            <Setter Property="FontFamily" Value="{StaticResource FluentIconFont}" />
+                            <Setter Property="FontSize" Value="{DynamicResource FontSizeMedium}" />
+                            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsLeaf}" Value="True">
+                                    <Setter Property="Text" Value="&#xE9D9;" />
+                                    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+                <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                <TextBlock VerticalAlignment="Center" Margin="8,0,0,0"
+                           FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource TextSecondaryBrush}"
+                           Text="{Binding ArticleNumber, StringFormat='  {0}'}">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsLeaf}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </StackPanel>
+        </HierarchicalDataTemplate>
+    </Window.Resources>
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="42" GlassFrameThickness="0" ResizeBorderThickness="6" UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
+
+    <Border BorderBrush="{DynamicResource StrokeStrongBrush}" BorderThickness="1" CornerRadius="10"
+            Background="{DynamicResource CardBackgroundBrush}">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="24" ShadowDepth="8" Opacity="0.30" Color="#000000" Direction="270" />
+        </Border.Effect>
+        <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="42" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <!-- 标题栏：始终可交互，不被遮罩覆盖（关闭按钮可用） -->
+                <Border Grid.Row="0" Background="{DynamicResource SidebarBackgroundBrush}"
+                        BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="0,0,0,1">
+                    <Grid>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,0,0">
+                            <TextBlock Text="&#xE710;" Style="{StaticResource FluentIconTextStyle}"
+                                       FontSize="{DynamicResource FontSizeMedium}" Margin="0,0,8,0" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource AccentBrush}" />
+                            <TextBlock Text="添加 PLC CPU" Style="{StaticResource DialogTitleStyle}" />
+                        </StackPanel>
+                        <Button Content="&#xE8BB;" FontSize="{DynamicResource FontSizeBody}" FontFamily="{StaticResource FluentIconFont}"
+                                Style="{StaticResource CaptionCloseButtonStyle}"
+                                Click="Close_Click" HorizontalAlignment="Right" Margin="0,0,6,0"
+                                WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="关闭窗口" />
+                    </Grid>
+                </Border>
+
+                <!-- 内容区：加载遮罩仅覆盖此处，标题栏保持可关闭 -->
+                <Grid Grid.Row="1">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="22,18,22,18">
+                        <Grid>
+                            <StackPanel>
+                            <!-- 硬件目录 -->
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                <TextBlock Text="&#xE8B6;" Style="{StaticResource CardSectionIconStyle}" />
+                                <TextBlock Text="硬件目录（选择 CPU 后自动带入下方）" Style="{StaticResource SectionHeaderStyle}" VerticalAlignment="Center" />
+                            </StackPanel>
+
+                            <Border Style="{StaticResource AccentCardStyle}" Padding="12">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" MinWidth="240" />
+                                        <ColumnDefinition Width="*" MinWidth="240" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <!-- 左：搜索 + 目录树 -->
+                                    <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                                        <Grid Margin="0,0,0,10">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBox Grid.Column="0" Text="{Binding Filter, UpdateSourceTrigger=PropertyChanged}"
+                                                     Style="{StaticResource ConfigInputStyle}" Margin="0,0,10,0">
+                                                <TextBox.InputBindings>
+                                                    <KeyBinding Key="Enter" Command="{Binding SearchCmd}" />
+                                                </TextBox.InputBindings>
+                                            </TextBox>
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                                <Button Content="搜索" Command="{Binding SearchCmd}"
+                                                        Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,0" ToolTip="按关键字搜索硬件目录" />
+                                                <Button Content="列出全部" Command="{Binding ShowAllCmd}"
+                                                        Style="{StaticResource SecondaryButtonStyle}" ToolTip="列出全部硬件目录" />
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <TreeView ItemsSource="{Binding TreeRoot}"
+                                                  SelectedItemChanged="TreeView_SelectedItemChanged"
+                                                  Height="360" Background="Transparent"
+                                                  BorderThickness="1" BorderBrush="{DynamicResource StrokeBrush}"
+                                                  Padding="6"
+                                                  VirtualizingStackPanel.IsVirtualizing="True"
+                                                  VirtualizingStackPanel.VirtualizationMode="Recycling">
+                                            <TreeView.ItemContainerStyle>
+                                                <Style TargetType="TreeViewItem">
+                                                    <Setter Property="Padding" Value="2,3" />
+                                                    <Setter Property="IsExpanded" Value="False" />
+                                                </Style>
+                                            </TreeView.ItemContainerStyle>
+                                        </TreeView>
+
+                                        <TextBlock Text="{Binding StatusText}" Margin="0,8,0,0"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" FontSize="{DynamicResource FontSizeCaption}" TextWrapping="Wrap" />
+                                    </StackPanel>
+
+                                    <!-- 右：详情 + 版本选择 -->
+                                    <!-- 详情面板（选中叶子节点时显示） -->
+                                    <Border Grid.Column="1" BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="1"
+                                            CornerRadius="6" Padding="14,12" Background="{DynamicResource ApplicationBackgroundBrush}">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding SelectedTreeNode}" Value="{x:Null}">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding SelectedTreeNode.IsLeaf}" Value="False">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <StackPanel>
+                                            <TextBlock Text="型号详情" Style="{StaticResource SectionHeaderStyle}" />
+                                            <TextBlock Text="{Binding SelectedTreeNode.Name}"
+                                                       FontSize="{DynamicResource FontSizeSection}" FontWeight="SemiBold" Margin="0,8,0,0" TextWrapping="Wrap" />
+                                            <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                                <TextBlock Text="订货号：" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                <TextBlock Text="{Binding SelectedTreeNode.ArticleNumber}" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                            <TextBlock Margin="0,2,0,10" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource TextSecondaryBrush}"
+                                                       Text="{Binding SelectedTreeNode.Versions.Count, StringFormat='可选固件版本：{0} 个'}" />
+                                            <TextBlock Text="固件版本（点击选择）" Style="{StaticResource FieldLabelStyle}" Margin="0,0,0,6" />
+                                            <ListBox ItemsSource="{Binding SelectedTreeNode.Versions}"
+                                                     SelectedItem="{Binding SelectedVersion}"
+                                                     MaxHeight="250" BorderThickness="0" Background="Transparent"
+                                                     ScrollViewer.VerticalScrollBarVisibility="Auto">
+                                                <ListBox.ItemContainerStyle>
+                                                    <Style TargetType="ListBoxItem">
+                                                        <Setter Property="Padding" Value="6,5" />
+                                                        <Setter Property="Margin" Value="0,0,0,4" />
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource StrokeBrush}" />
+                                                        <Setter Property="BorderThickness" Value="1" />
+                                                        <Setter Property="Background" Value="Transparent" />
+                                                        <Style.Triggers>
+                                                            <Trigger Property="IsSelected" Value="True">
+                                                                <Setter Property="Background" Value="{DynamicResource AccentBrushSubtle}" />
+                                                                <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                                            </Trigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </ListBox.ItemContainerStyle>
+                                                <ListBox.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="Auto" />
+                                                                <ColumnDefinition Width="*" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <TextBlock Grid.Column="0" Text="&#xE915;" FontFamily="{StaticResource FluentIconFont}"
+                                                                       FontSize="{DynamicResource FontSizeBody}" VerticalAlignment="Center" Margin="0,0,8,0"
+                                                                       Foreground="{DynamicResource AccentBrush}" />
+                                                            <StackPanel Grid.Column="1">
+                                                                <TextBlock>
+                                                                    <Run Text="固件 V" />
+                                                                    <Run Text="{Binding FirmwareVersion, Mode=OneWay}" />
+                                                                </TextBlock>
+                                                                <TextBlock FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource TextSecondaryBrush}"
+                                                                           Text="{Binding ArticleNumber}" TextWrapping="Wrap" />
+                                                            </StackPanel>
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </ListBox.ItemTemplate>
+                                            </ListBox>
+                                            <TextBlock Text="说明" Style="{StaticResource FieldLabelStyle}" Margin="0,12,0,4" />
+                                            <TextBlock Text="{Binding SelectedTreeNode.Description}"
+                                                       FontSize="{DynamicResource FontSizeSmall}" TextWrapping="Wrap" LineHeight="20"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        </StackPanel>
+                                    </Border>
+
+                                    <!-- 提示面板（未选中叶子节点时显示） -->
+                                    <Border Grid.Column="1" BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="1"
+                                            CornerRadius="6" Padding="14" Background="{DynamicResource ApplicationBackgroundBrush}">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding SelectedTreeNode}" Value="{x:Null}">
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding SelectedTreeNode.IsLeaf}" Value="False">
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                            <TextBlock Text="&#xE8B6;" FontFamily="{StaticResource FluentIconFont}" FontSize="{DynamicResource FontSizeStat}"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center" Margin="0,0,0,8" />
+                                            <TextBlock Text="在左侧选择具体的 CPU / 模块型号，可在此查看并选择固件版本。"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" FontSize="{DynamicResource FontSizeSmall}" TextWrapping="Wrap"
+                                                       HorizontalAlignment="Center" TextAlignment="Center" />
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+                            </Border>
+
+                            <!-- 手动参数 -->
+                            <Grid Margin="0,16,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="订货号" Style="{StaticResource FieldLabelStyle}" />
+                                <TextBox Grid.Column="1" Text="{Binding Mlfb, UpdateSourceTrigger=PropertyChanged}"
+                                         Style="{StaticResource ConfigInputStyle}" Margin="0" />
+                            </Grid>
+                            <Grid Margin="0,14,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="设备名称" Style="{StaticResource FieldLabelStyle}" />
+                                <TextBox Grid.Column="1" Text="{Binding PlcName, UpdateSourceTrigger=PropertyChanged}"
+                                         Style="{StaticResource ConfigInputStyle}" Margin="0" />
+                            </Grid>
+                            <TextBlock Style="{StaticResource HintTextStyle}" Margin="0,10,0,0"
+                                       Text="从目录选中后将自动填充订货号；也可手动填写 MLFB，示例：OrderNumber:6ES7 511-1AK02-0AB0/V2.9" />
+
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
+                                <Button Content="取消" Style="{StaticResource SecondaryButtonStyle}"
+                                        Padding="20,10" Margin="0,0,10,0" Click="Cancel_Click" ToolTip="取消并关闭窗口" />
+                                <Button Content="添加并选中" Style="{StaticResource PrimaryButtonStyle}"
+                                        Click="Add_Click" ToolTip="添加 CPU 并选中返回" />
+                            </StackPanel>
+                        </StackPanel>
+                        </Grid>
+                    </ScrollViewer>
+
+                    <!-- 弹窗内加载覆盖层：绑定 IsBusy，仅覆盖内容区（不盖标题栏），加载时仍可按关闭按钮退出 -->
+                    <Border Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibleCollapsed}}"
+                            Background="{DynamicResource ScrimBrush}">
+                        <Border Background="{DynamicResource CardBackgroundBrush}"
+                                CornerRadius="10" Padding="28,22"
+                                HorizontalAlignment="Center" VerticalAlignment="Center"
+                                BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="1">
+                            <StackPanel HorizontalAlignment="Center" Width="200">
+                                <TextBlock Text="&#xE895;" FontSize="{DynamicResource FontSizePageIcon}"
+                                           FontFamily="{StaticResource FluentIconFont}"
+                                           Foreground="{DynamicResource AccentBrush}"
+                                           HorizontalAlignment="Center" Margin="0,0,0,12"
+                                           RenderTransformOrigin="0.5,0.5">
+                                    <TextBlock.RenderTransform>
+                                        <RotateTransform Angle="0" />
+                                    </TextBlock.RenderTransform>
+                                    <TextBlock.Triggers>
+                                        <EventTrigger RoutedEvent="TextBlock.Loaded">
+                                            <BeginStoryboard>
+                                                <Storyboard RepeatBehavior="Forever">
+                                                    <DoubleAnimation
+                                                        Storyboard.TargetProperty="RenderTransform.Angle"
+                                                        From="0" To="360" Duration="0:0:1.0" />
+                                                </Storyboard>
+                                            </BeginStoryboard>
+                                        </EventTrigger>
+                                    </TextBlock.Triggers>
+                                </TextBlock>
+                                <ProgressBar IsIndeterminate="True" Height="3"
+                                             Margin="0,0,0,12" />
+                                <TextBlock Text="正在加载硬件目录..."
+                                           FontSize="{DynamicResource FontSizeBody}" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource TextPrimaryBrush}"
+                                           HorizontalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
+                    </Border>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

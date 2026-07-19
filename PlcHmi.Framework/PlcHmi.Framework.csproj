@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>PlcHmi.Framework</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Serilog" Version="4.3.1" />
+    <!-- SqlSugar ORM + SQLite：报警历史持久化（开箱即用，CodeFirst 自动建表） -->
+    <PackageReference Include="SqlSugarCore" Version="5.1.4.207" />
+  </ItemGroup>
+
+  <!--
+    排除 SqlSugarCore 拖入的、本项目用不到的数据库/云驱动传递依赖。
+    SqlSugarCore 默认会传递 Oracle/MySql/Npgsql/Kdbndp/DM/Oscar/SqlServer/Azure/MSAL 等，
+    本项目只用 SQLite，其它驱动是死代码。框架依赖模式下 publish.ps1 [5] 瘦身能删散落 DLL；
+    自包含单文件模式下这些 DLL 已打进 bundle 无法外部剥离，必须在 NuGet 解析阶段就排除。
+    使用 Update 模式（而非 Add）覆盖传递依赖的资产：Compile/Runtime/Native/Build 都排除。
+  -->
+  <ItemGroup Condition="'$(DisableSqlSugarExtraDrivers)' != 'false'">
+    <PackageReference Update="Oracle.ManagedDataAccess.Core" PrivateAssets="All" ExcludeAssets="all" />
+    <PackageReference Update="MySqlConnector" PrivateAssets="All" ExcludeAssets="all" />
+    <PackageReference Update="Npgsql" PrivateAssets="All" ExcludeAssets="all" />
+    <PackageReference Update="Kdbndp" PrivateAssets="All" ExcludeAssets="all" />
+    <PackageReference Update="DM.DmProvider" PrivateAssets="All" ExcludeAssets="all" />
+    <PackageReference Update="Oscar.Data.SqlClient" PrivateAssets="All" ExcludeAssets="all" />
+    <PackageReference Update="Microsoft.Data.SqlClient" PrivateAssets="All" ExcludeAssets="all" />
+    <PackageReference Update="Azure.Core" PrivateAssets="All" ExcludeAssets="all" />
+    <PackageReference Update="Azure.Identity" PrivateAssets="All" ExcludeAssets="all" />
+    <PackageReference Update="Microsoft.Identity.Client" PrivateAssets="All" ExcludeAssets="all" />
+  </ItemGroup>
+
+</Project>

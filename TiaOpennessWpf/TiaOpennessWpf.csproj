@@ -1,0 +1,66 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    WPF 主机（.NET 10 / Windows）。负责提供与 PlcHmi.Framework.UI 一致风格的界面，
+    并通过 stdio(JSON-RPC) 调用 TiaOpennessMcp(.NET Framework 4.8) 进程来操作 TIA Portal Openness。
+    将 Openness 放在 net48 子进程，避免把 Openness 加载进 net10 进程（版本不兼容）。
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>TiaOpennessWpf</RootNamespace>
+    <AssemblyName>TiaOpennessWpf</AssemblyName>
+    <AssemblyTitle>枢途</AssemblyTitle>
+    <!-- exe 图标（编译进 exe 资源段，任务栏/文件资源管理器都显示） -->
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <!-- 发布配置：单文件 exe（框架依赖，体积小）。用 scripts/publish.ps1 一键发布。
+       手动命令：dotnet publish -c Release -r win-x64 -p:PublishSingleFile=true
+       并加参数 SelfContained=false（框架依赖）或 true（自包含）。
+       注意：WPF 加反射不能开 PublishTrimmed；EnableCompressionInSingleFile 仅自包含时支持。 -->
+  <PropertyGroup Condition="'$(PublishSingleFile)' == 'true'">
+    <SelfContained>false</SelfContained>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 仅建立“生成依赖”，不引用其程序集（net48 无法被 net10 直接引用）。 -->
+    <ProjectReference Include="..\TiaOpennessMcp\TiaOpennessMcp.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <!-- 框架级 WPF UI 库（net10）：统一色板/样式/主题管理器（ThemeManager）与通用控件。 -->
+    <ProjectReference Include="..\PlcHmi.Framework.UI\PlcHmi.Framework.UI.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Prism.DryIoc" Version="8.1.97" />
+    <!-- ClosedXML: 纯托管 xlsx 读写（MIT，不需安装 Office），用于变量表/硬件清单 Excel 导出导入 -->
+    <PackageReference Include="ClosedXML" Version="0.104.2" />
+  </ItemGroup>
+
+  <!-- 侧边栏菜单彩色图标（参考 Common.WPF/Assets/Images/menus 风格），以资源形式嵌入供 pack URI 引用。 -->
+  <ItemGroup>
+    <Resource Include="Assets\Images\menus\*.png" />
+    <!-- 应用图标（pack URI 引用 + exe 资源段）：ico 用于窗口Icon/exe，
+         png 用于标题栏/关于页等需要透明背景高质量缩放的场合 -->
+    <Resource Include="Assets\app.ico" />
+    <Resource Include="Assets\app.png" />
+  </ItemGroup>
+
+  <!-- 把已编译好的 net48 MCP 服务器及其 Openness 依赖复制到 WPF 输出目录的 Server\ 子目录。 -->
+  <Target Name="CopyServer" AfterTargets="Build">
+    <PropertyGroup>
+      <_ServerSrc Condition="Exists('..\TiaOpennessMcp\bin\$(Configuration)\net48\TiaOpennessMcp.exe')">..\TiaOpennessMcp\bin\$(Configuration)\net48</_ServerSrc>
+      <_ServerSrc Condition="'$(_ServerSrc)'=='' And Exists('..\TiaOpennessMcp\bin\Release\net48\TiaOpennessMcp.exe')">..\TiaOpennessMcp\bin\Release\net48</_ServerSrc>
+    </PropertyGroup>
+    <ItemGroup>
+      <_ServerFiles Include="$(_ServerSrc)\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_ServerFiles)" DestinationFolder="$(OutDir)Server\%(RecursiveDir)" SkipUnchangedFiles="true" Condition="'$(_ServerSrc)'!=''" />
+  </Target>
+
+</Project>

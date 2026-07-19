@@ -1,0 +1,926 @@
+﻿<UserControl x:Class="PlcHmi.Framework.UI.Views.ProcessOverviewView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:models="clr-namespace:PlcHmi.Framework.UI.Models"
+             xmlns:local="clr-namespace:PlcHmi.Framework.UI.Views"
+             UseLayoutRounding="True">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+        <local:PipeArrowConverter x:Key="PipeArrowConverter" />
+
+        <!-- 单元格模板：生物医药极简风 -->
+        <DataTemplate x:Key="CellTpl">
+            <Grid Margin="4,2" HorizontalAlignment="Stretch">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <!-- Value：标签 + 值 + 单位（默认显示） -->
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Setter Property="Visibility" Value="Visible" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Kind}" Value="Status">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding Kind}" Value="Flag">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding Kind}" Value="Led">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding Kind}" Value="StateText">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+                    <TextBlock Text="{Binding Label}" FontSize="{DynamicResource FontSizeMicro}"
+                               Foreground="{DynamicResource TextDisabledBrush}"
+                               VerticalAlignment="Bottom" Margin="0,0,3,0" />
+                    <TextBlock FontSize="{DynamicResource FontSizeSmall}" FontFamily="Consolas"
+                               Foreground="{DynamicResource TextPrimaryBrush}"
+                               VerticalAlignment="Bottom">
+                        <Run Text="{Binding Var.DisplayValue, Mode=OneWay, FallbackValue='—'}" />
+                    </TextBlock>
+                    <TextBlock Text="{Binding Unit, Mode=OneWay}" FontSize="{DynamicResource FontSizeMicro}"
+                               Foreground="{DynamicResource TextDisabledBrush}"
+                               VerticalAlignment="Bottom" Margin="2,0,0,0" />
+                </StackPanel>
+
+                <!-- Status：状态灯 + 两态文字（运行/停止），由 Var.BoolValue 驱动灯色 -->
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Kind}" Value="Status">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+                    <Ellipse Width="7" Height="7" Margin="0,0,3,0">
+                        <Ellipse.Style>
+                            <Style TargetType="Ellipse">
+                                <Setter Property="Fill" Value="{DynamicResource TextDisabledBrush}" />
+                                <Style.Triggers>
+                                    <!-- Var 为 null 时保持灰；非 null 时由 BoolValue 驱动 -->
+                                    <DataTrigger Binding="{Binding Var.BoolValue}" Value="True">
+                                        <Setter Property="Fill" Value="{DynamicResource StatusGoodBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Ellipse.Style>
+                    </Ellipse>
+                    <TextBlock Text="{Binding Label}" FontSize="{DynamicResource FontSizeMicro}"
+                               Foreground="{DynamicResource TextDisabledBrush}"
+                               VerticalAlignment="Center" Margin="0,0,3,0" />
+                    <TextBlock FontSize="{DynamicResource FontSizeMicro}" VerticalAlignment="Center">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Text" Value="{Binding FalseText}" />
+                                <Setter Property="Foreground" Value="{DynamicResource TextDisabledBrush}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Var.BoolValue}" Value="True">
+                                        <Setter Property="Text" Value="{Binding TrueText}" />
+                                        <Setter Property="Foreground" Value="{DynamicResource StatusGoodBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
+
+                <!-- Led：仅状态灯 + 标签（无两态文字），离心机油泵/主机/辅机启停指示用 -->
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Kind}" Value="Led">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+                    <Ellipse Width="7" Height="7" Margin="0,0,3,0">
+                        <Ellipse.Style>
+                            <Style TargetType="Ellipse">
+                                <Setter Property="Fill" Value="{DynamicResource TextDisabledBrush}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Var.BoolValue}" Value="True">
+                                        <Setter Property="Fill" Value="{DynamicResource StatusGoodBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Ellipse.Style>
+                    </Ellipse>
+                    <TextBlock Text="{Binding Label}" FontSize="{DynamicResource FontSizeMicro}"
+                               Foreground="{DynamicResource TextDisabledBrush}"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+
+                <!-- Flag：标签 + 色块文字（输出/开到位/关到位/屏蔽），由 Var.BoolValue 驱动 -->
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Kind}" Value="Flag">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+                    <TextBlock Text="{Binding Label}" FontSize="{DynamicResource FontSizeMicro}"
+                               Foreground="{DynamicResource TextDisabledBrush}"
+                               VerticalAlignment="Center" Margin="0,0,3,0" />
+                    <Border Width="10" Height="10" CornerRadius="6" VerticalAlignment="Center">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Background" Value="{DynamicResource TextDisabledBrush}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Var.BoolValue}" Value="True">
+                                        <Setter Property="Background" Value="{DynamicResource StatusGoodBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                    </Border>
+                    <TextBlock FontSize="{DynamicResource FontSizeMicro}" VerticalAlignment="Center" Margin="3,0,0,0">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Text" Value="{Binding FalseText}" />
+                                <Setter Property="Foreground" Value="{DynamicResource TextDisabledBrush}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Var.BoolValue}" Value="True">
+                                        <Setter Property="Text" Value="{Binding TrueText}" />
+                                        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
+
+                <!-- StateText：标签 + 节点状态机文本（StatusText），由 TextProvider 动态提供 -->
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Kind}" Value="StateText">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+                    <TextBlock Text="{Binding Label}" FontSize="{DynamicResource FontSizeMicro}"
+                               Foreground="{DynamicResource TextDisabledBrush}"
+                               VerticalAlignment="Center" Margin="0,0,3,0" />
+                    <TextBlock Text="{Binding DynamicText, FallbackValue='—'}" FontSize="{DynamicResource FontSizeCaption}"
+                               FontFamily="Consolas"
+                               Foreground="{DynamicResource TextPrimaryBrush}"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+
+                <!-- CompactLed：6px LED + 2字标签，阀门布尔信号紧凑展示 -->
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Kind}" Value="CompactLed">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+                    <Ellipse Width="6" Height="6" Margin="0,0,2,0">
+                        <Ellipse.Style>
+                            <Style TargetType="Ellipse">
+                                <Setter Property="Fill" Value="{DynamicResource TextDisabledBrush}" />
+                                <Setter Property="Opacity" Value="0.4" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Var.BoolValue}" Value="True">
+                                        <Setter Property="Fill" Value="{DynamicResource StatusGoodBrush}" />
+                                        <Setter Property="Opacity" Value="1" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Ellipse.Style>
+                    </Ellipse>
+                    <TextBlock FontSize="{DynamicResource FontSizeMicro}" VerticalAlignment="Center">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Text" Value="{Binding Label}" />
+                                <Setter Property="Foreground" Value="{DynamicResource TextDisabledBrush}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Var.BoolValue}" Value="True">
+                                        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+                                        <Setter Property="FontWeight" Value="SemiBold" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
+
+        <!-- 画布背景跟随主题：直接使用全局 ApplicationBackgroundBrush -->
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- ===== 工具栏 ===== -->
+        <Grid Grid.Row="0" Margin="0,0,0,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <!-- 左：标题 -->
+            <TextBlock Grid.Column="0" Text="工艺流程总览" Style="{DynamicResource PageTitleStyle}" VerticalAlignment="Center" />
+
+            <!-- 中：编辑模式专属工具面板（浮动卡片风格，阴影分离避免文字模糊） -->
+            <Grid Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center"
+                  Visibility="{Binding IsEditMode, Converter={StaticResource BoolToVis}}">
+                <Border Padding="12,5" CornerRadius="12"
+                        Background="{DynamicResource CardBackgroundBrush}">
+                    <Border.Effect>
+                        <DropShadowEffect Color="#000000" BlurRadius="10" ShadowDepth="0" Opacity="0.05" Direction="270" />
+                    </Border.Effect>
+                </Border>
+                <Border Padding="12,5" CornerRadius="12"
+                        Background="{DynamicResource CardBackgroundBrush}"
+                        BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="1">
+                    <StackPanel Orientation="Horizontal">
+                    <!-- 管道操作 -->
+                    <Button Padding="14,8" FontSize="{DynamicResource FontSizeBody}" Cursor="Hand"
+                            Command="{Binding AddPipeCommand}" ToolTip="点击画布两点创建管道">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#x2261;" FontSize="{DynamicResource FontSizeMedium}" Margin="0,0,5,0"
+                                       Foreground="{DynamicResource AccentBrush}"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Text="添加管道" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <!-- 添加设备 -->
+                    <Button Padding="14,8" FontSize="{DynamicResource FontSizeBody}" Cursor="Hand" Margin="8,0,0,0"
+                            Command="{Binding AddNodeCommand}" ToolTip="添加新设备节点到画布">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#x2795;" FontSize="{DynamicResource FontSizeSmall}" Margin="0,0,5,0"
+                                       Foreground="{DynamicResource AccentBrush}"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Text="添加设备" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <!-- 磁铁开关 -->
+                    <ToggleButton x:Name="SnapToggle" Margin="8,0,0,0" Padding="10,5" FontSize="{DynamicResource FontSizeSmall}"
+                                  IsChecked="{Binding IsSnapEnabled}" Cursor="Hand"
+                                  ToolTip="开启时拖拽自动吸附对齐，关闭时自由拖拽">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#x1F9F2;" FontSize="{DynamicResource FontSizeSmall}" Margin="0,0,4,0" VerticalAlignment="Center" />
+                            <TextBlock Text="磁铁" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </ToggleButton>
+                    <!-- 保存 -->
+                    <Border Width="1" Height="20" Background="{DynamicResource StrokeBrush}" Margin="12,0,12,0" VerticalAlignment="Center" />
+                    <Button Padding="14,8" FontSize="{DynamicResource FontSizeBody}" Cursor="Hand"
+                            Click="SaveLayout_Click" ToolTip="保存当前布局到本地">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#x1F4BE;" FontSize="{DynamicResource FontSizeSmall}" Margin="0,0,5,0" VerticalAlignment="Center" />
+                            <TextBlock Text="保存" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <!-- 发送布局（仅服务器端：保存并推送给所有客户端） -->
+                    <Button Padding="14,8" FontSize="{DynamicResource FontSizeBody}" Cursor="Hand" Margin="8,0,0,0"
+                            Visibility="{Binding CanEdit, Converter={StaticResource BoolToVis}}"
+                            Click="PushLayout_Click" ToolTip="保存布局并推送给所有在线客户端">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#x1F4E4;" FontSize="{DynamicResource FontSizeSmall}" Margin="0,0,5,0"
+                                       Foreground="{DynamicResource AccentBrush}"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Text="发送布局" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <!-- 撤销 -->
+                    <Button Padding="10,5" Margin="8,0,0,0" FontSize="{DynamicResource FontSizeSmall}" Cursor="Hand"
+                            Click="Undo_Click" ToolTip="撤销上一步操作（Ctrl+Z）">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#x21A9;" FontSize="{DynamicResource FontSizeBody}" Margin="0,0,4,0"
+                                       Foreground="{DynamicResource AccentBrush}"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Text="撤销" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <!-- 清空/重置/导出/导入 -->
+                    <Button Content="清空" Padding="10,5" Margin="8,0,0,0" FontSize="{DynamicResource FontSizeSmall}" Cursor="Hand"
+                            Command="{Binding ClearCanvasCommand}" ToolTip="清除画布所有节点和管道" />
+                    <Button Content="重置" Padding="10,5" Margin="4,0,0,0" FontSize="{DynamicResource FontSizeSmall}" Cursor="Hand"
+                            Command="{Binding ResetLayoutCommand}" ToolTip="撤销未保存的改动，回到上次保存的状态" />
+                    <Button Content="导出" Padding="10,5" Margin="4,0,0,0" FontSize="{DynamicResource FontSizeSmall}" Cursor="Hand"
+                            Click="ExportLayout_Click" ToolTip="导出布局文件" />
+                    <Button Content="导入" Padding="10,5" Margin="4,0,0,0" FontSize="{DynamicResource FontSizeSmall}" Cursor="Hand"
+                            Click="ImportLayout_Click" ToolTip="导入布局文件" />
+                </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- 右：缩放百分比标签 + 编辑开关 -->
+            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                <!-- 缩放百分比（只读显示，双击空白重置，滚轮/双指缩放） -->
+                <Border CornerRadius="8" BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="1"
+                        Background="{DynamicResource CardBackgroundBrush}"
+                        Padding="12,0" Height="36" VerticalAlignment="Center">
+                    <TextBlock x:Name="ZoomLabel" Text="100%" FontSize="{DynamicResource FontSizeSmall}"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               VerticalAlignment="Center" HorizontalAlignment="Center" />
+                </Border>
+                <!-- 编辑开关（客户端 CanEdit=false 时隐藏） -->
+                <ToggleButton Margin="12,0,0,0" Padding="16,10" VerticalAlignment="Center"
+                              IsChecked="{Binding IsEditMode}" Cursor="Hand"
+                              Visibility="{Binding CanEdit, Converter={StaticResource BoolToVis}}"
+                              ToolTip="进入编辑模式拖拽设备、调整布局">
+                    <ToggleButton.Template>
+                        <ControlTemplate TargetType="ToggleButton">
+                            <Border x:Name="toggleBg" CornerRadius="8"
+                                    BorderThickness="1.5" BorderBrush="{DynamicResource StrokeStrongBrush}"
+                                    Background="{DynamicResource CardBackgroundBrush}"
+                                    Padding="{TemplateBinding Padding}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock x:Name="toggleIcon" Text="&#x270E;" FontSize="{DynamicResource FontSizeBody}"
+                                               Foreground="{DynamicResource TextSecondaryBrush}"
+                                               VerticalAlignment="Center" Margin="0,0,6,0" />
+                                    <TextBlock x:Name="toggleText" Text="编辑" FontSize="{DynamicResource FontSizeBody}" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource TextSecondaryBrush}"
+                                               VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="toggleBg" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                </Trigger>
+                                <Trigger Property="IsChecked" Value="True">
+                                    <Setter TargetName="toggleBg" Property="Background" Value="{DynamicResource AccentBrush}" />
+                                    <Setter TargetName="toggleBg" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                    <Setter TargetName="toggleText" Property="Text" Value="完成" />
+                                    <Setter TargetName="toggleText" Property="Foreground" Value="White" />
+                                    <Setter TargetName="toggleIcon" Property="Text" Value="&#x2714;" />
+                                    <Setter TargetName="toggleIcon" Property="Foreground" Value="White" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </ToggleButton.Template>
+                </ToggleButton>
+            </StackPanel>
+        </Grid>
+
+        <!-- ===== 添加管道提示 ===== -->
+        <TextBlock Grid.Row="1" Text="{Binding AddPipeHint}" Margin="0,0,0,4"
+                   Foreground="{DynamicResource AccentBrush}" FontWeight="SemiBold" FontSize="{DynamicResource FontSizeBody}"
+                   Visibility="{Binding IsAddingPipe, Converter={StaticResource BoolToVis}}" />
+
+        <!-- ===== 流程图主体（ScrollViewer 包裹可缩放 Canvas）=====
+             PanningMode=None：code-behind 用原始 Touch 事件自己实现单指拖节点/双指缩放，
+             不能让 ScrollViewer 的 panning 手势抢 Touch 路由（会冲突）。ScrollViewer 只负责
+             "缩放后用滚动条看不同区域"，触摸平移/缩放全由 Canvas 的 Touch 处理。 -->
+        <ScrollViewer x:Name="ZoomScrollViewer" Grid.Row="2" HorizontalScrollBarVisibility="Auto"
+                      VerticalScrollBarVisibility="Auto"
+                      PanningMode="None"
+                      Background="{DynamicResource ApplicationBackgroundBrush}">
+            <Canvas x:Name="ProcessCanvas" Width="1100" Height="820"
+                    Background="{DynamicResource ApplicationBackgroundBrush}"
+                    PreviewMouseRightButtonDown="Canvas_PreviewMouseRightButtonDown">
+                <Canvas.LayoutTransform>
+                    <ScaleTransform x:Name="ZoomTransform" ScaleX="1" ScaleY="1" />
+                </Canvas.LayoutTransform>
+
+                <!-- 点阵纹理已移除（跟随主题切换） -->
+
+                <!-- 编辑模式下的画布边界框 -->
+                <Border Canvas.Left="0" Canvas.Top="0" Width="1100" Height="820"
+                        BorderThickness="1" CornerRadius="6"
+                        BorderBrush="{DynamicResource AccentBrushSubtle}"
+                        Background="Transparent"
+                        Opacity="0.6" IsHitTestVisible="False"
+                        Visibility="{Binding IsEditMode, Converter={StaticResource BoolToVis}}" />
+
+                <!-- 编辑模式网格背景：跟随主题（小格 + 大格） -->
+                <Canvas Canvas.Left="0" Canvas.Top="0" Width="1100" Height="820"
+                        IsHitTestVisible="False"
+                        Visibility="{Binding IsEditMode, Converter={StaticResource BoolToVis}}">
+                    <Rectangle Width="1100" Height="820" Opacity="0.4"
+                               Fill="{DynamicResource AccentBrushSubtleLight}" />
+                </Canvas>
+
+                <!-- ===== 管道连线层 ===== -->
+                <ItemsControl ItemsSource="{Binding Pipes}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <Canvas />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type models:ProcessPipeItem}">
+                            <Grid>
+                                <!-- 透明粗折线：编辑模式下拖拽/右键操作 -->
+                                <Polyline Points="{Binding PointsString}"
+                                      Stroke="Transparent" StrokeThickness="10"
+                                      Cursor="Hand"
+                                      Tag="{Binding}"
+                                      Visibility="{Binding DataContext.IsEditMode, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVis}}"
+                                      MouseRightButtonDown="Pipe_RightClick"
+                                      ToolTip="拖拽端点调整角度，右键切换线型/添加拐点/删除" />
+                                <!-- Fluent2：管道发光层（更亮耀光 6%） -->
+                                <Polyline Points="{Binding PointsString}"
+                                      StrokeThickness="7" IsHitTestVisible="False" Opacity="0.06"
+                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round">
+                                    <Polyline.Style>
+                                        <Style TargetType="Polyline">
+                                            <Setter Property="Stroke" Value="{DynamicResource AccentBrush}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Material}" Value="Solid">
+                                                    <Setter Property="Stroke" Value="{DynamicResource PipeSolidBrush}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding Material}" Value="Gas">
+                                                    <Setter Property="Stroke" Value="{DynamicResource PipeGasBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Polyline.Style>
+                                </Polyline>
+                                <!-- Fluent2：管道主体 2.5px 圆帽 + 深强调色 -->
+                                <Polyline Points="{Binding PointsString}"
+                                      StrokeThickness="2.5" IsHitTestVisible="False"
+                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round">
+                                    <Polyline.Style>
+                                        <Style TargetType="Polyline">
+                                            <Setter Property="Stroke" Value="{DynamicResource AccentBrush}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Material}" Value="Solid">
+                                                    <Setter Property="Stroke" Value="{DynamicResource PipeSolidBrush}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding Material}" Value="Gas">
+                                                    <Setter Property="Stroke" Value="{DynamicResource PipeGasBrush}" />
+                                                </DataTrigger>
+                                                <!-- 虚线模式 -->
+                                                <DataTrigger Binding="{Binding IsDashed}" Value="True">
+                                                    <Setter Property="StrokeDashArray" Value="8 4" />
+                                                </DataTrigger>
+                                                <!-- 虚线 + 流动 → 启动动画 -->
+                                                <MultiDataTrigger>
+                                                    <MultiDataTrigger.Conditions>
+                                                        <Condition Binding="{Binding IsDashed}" Value="True" />
+                                                        <Condition Binding="{Binding IsFlowing}" Value="True" />
+                                                    </MultiDataTrigger.Conditions>
+                                                    <MultiDataTrigger.EnterActions>
+                                                        <BeginStoryboard Name="FlowAnim">
+                                                            <Storyboard>
+                                                                <DoubleAnimation Storyboard.TargetProperty="StrokeDashOffset"
+                                                                                 From="16" To="0"
+                                                                                 Duration="0:0:0.8"
+                                                                                 RepeatBehavior="Forever" />
+                                                            </Storyboard>
+                                                        </BeginStoryboard>
+                                                    </MultiDataTrigger.EnterActions>
+                                                    <MultiDataTrigger.ExitActions>
+                                                        <RemoveStoryboard BeginStoryboardName="FlowAnim" />
+                                                    </MultiDataTrigger.ExitActions>
+                                                </MultiDataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Polyline.Style>
+                                </Polyline>
+                                <!-- 极简风格：无高光层 -->
+                                <!-- 拐点拖拽手柄（仅编辑模式可见） -->
+                                <ItemsControl ItemsSource="{Binding Waypoints}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <Canvas />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemContainerStyle>
+                                        <Style TargetType="ContentPresenter">
+                                            <Setter Property="Canvas.Left" Value="{Binding X}" />
+                                            <Setter Property="Canvas.Top" Value="{Binding Y}" />
+                                        </Style>
+                                    </ItemsControl.ItemContainerStyle>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Ellipse Width="10" Height="10" Fill="{DynamicResource CardBackgroundBrush}"
+                                                     Stroke="{DynamicResource AccentBrush}" StrokeThickness="2"
+                                                     Margin="-5,-5,0,0" Cursor="SizeAll"
+                                                     Opacity="0.9"
+                                                     Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Grid}}"
+                                                     MouseLeftButtonDown="Waypoint_MouseLeftButtonDown"
+                                                     Visibility="{Binding DataContext.IsEditMode, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVis}}" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <!-- 方向箭头：在终点显示三角形，受 ShowArrow 控制 -->
+                                <!-- Polygon 以 (0,0) 为旋转中心，管道线从三角形中部穿过 -->
+                                <Polygon Points="0,-5 10,0 0,5"
+                                         IsHitTestVisible="False"
+                                         Visibility="{Binding ShowArrow, Converter={StaticResource BoolToVis}}">
+                                    <Polygon.Style>
+                                        <Style TargetType="Polygon">
+                                            <Setter Property="Fill" Value="{DynamicResource AccentBrush}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Material}" Value="Solid">
+                                                    <Setter Property="Fill" Value="{DynamicResource PipeSolidBrush}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding Material}" Value="Gas">
+                                                    <Setter Property="Fill" Value="{DynamicResource PipeGasBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Polygon.Style>
+                                    <Polygon.RenderTransform>
+                                        <TransformGroup>
+                                            <RotateTransform>
+                                                <RotateTransform.Angle>
+                                                    <MultiBinding Converter="{StaticResource PipeArrowConverter}" ConverterParameter="angle">
+                                                                                        <Binding Path="ArrowFromX" />
+                                                                                        <Binding Path="ArrowFromY" />
+                                                                                        <Binding Path="EndX" />
+                                                                                        <Binding Path="EndY" />
+                                                                                    </MultiBinding>
+                                                </RotateTransform.Angle>
+                                            </RotateTransform>
+                                            <TranslateTransform>
+                                                <TranslateTransform.X>
+                                                    <MultiBinding Converter="{StaticResource PipeArrowConverter}" ConverterParameter="x">
+                                                                                        <Binding Path="ArrowFromX" />
+                                                                                        <Binding Path="ArrowFromY" />
+                                                                                        <Binding Path="EndX" />
+                                                                                        <Binding Path="EndY" />
+                                                                                    </MultiBinding>
+                                                </TranslateTransform.X>
+                                                <TranslateTransform.Y>
+                                                    <MultiBinding Converter="{StaticResource PipeArrowConverter}" ConverterParameter="y">
+                                                                                        <Binding Path="ArrowFromX" />
+                                                                                        <Binding Path="ArrowFromY" />
+                                                                                        <Binding Path="EndX" />
+                                                                                        <Binding Path="EndY" />
+                                                                                    </MultiBinding>
+                                                </TranslateTransform.Y>
+                                            </TranslateTransform>
+                                        </TransformGroup>
+                                    </Polygon.RenderTransform>
+                                </Polygon>
+                                <!-- 方向箭头：在起点显示三角形，受 ShowArrowAtStart 控制 -->
+                                <Polygon Points="0,-5 10,0 0,5"
+                                         IsHitTestVisible="False"
+                                         Visibility="{Binding ShowArrowAtStart, Converter={StaticResource BoolToVis}}">
+                                    <Polygon.Style>
+                                        <Style TargetType="Polygon">
+                                            <Setter Property="Fill" Value="{DynamicResource AccentBrush}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Material}" Value="Solid">
+                                                    <Setter Property="Fill" Value="{DynamicResource PipeSolidBrush}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding Material}" Value="Gas">
+                                                    <Setter Property="Fill" Value="{DynamicResource PipeGasBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Polygon.Style>
+                                    <Polygon.RenderTransform>
+                                        <TransformGroup>
+                                            <RotateTransform>
+                                                <RotateTransform.Angle>
+                                                    <MultiBinding Converter="{StaticResource PipeArrowConverter}" ConverterParameter="angle">
+                                                                                        <Binding Path="ArrowToX" />
+                                                                                        <Binding Path="ArrowToY" />
+                                                                                        <Binding Path="StartX" />
+                                                                                        <Binding Path="StartY" />
+                                                                                    </MultiBinding>
+                                                </RotateTransform.Angle>
+                                            </RotateTransform>
+                                            <TranslateTransform>
+                                                <TranslateTransform.X>
+                                                    <MultiBinding Converter="{StaticResource PipeArrowConverter}" ConverterParameter="x">
+                                                                                        <Binding Path="ArrowToX" />
+                                                                                        <Binding Path="ArrowToY" />
+                                                                                        <Binding Path="StartX" />
+                                                                                        <Binding Path="StartY" />
+                                                                                    </MultiBinding>
+                                                </TranslateTransform.X>
+                                                <TranslateTransform.Y>
+                                                    <MultiBinding Converter="{StaticResource PipeArrowConverter}" ConverterParameter="y">
+                                                                                        <Binding Path="ArrowToX" />
+                                                                                        <Binding Path="ArrowToY" />
+                                                                                        <Binding Path="StartX" />
+                                                                                        <Binding Path="StartY" />
+                                                                                    </MultiBinding>
+                                                </TranslateTransform.Y>
+                                            </TranslateTransform>
+                                        </TransformGroup>
+                                    </Polygon.RenderTransform>
+                                </Polygon>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- ===== 设备节点层（Border 代替 Button）===== -->
+                <ItemsControl ItemsSource="{Binding Nodes}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <Canvas />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemContainerStyle>
+                        <Style TargetType="ContentPresenter">
+                            <Setter Property="Canvas.Left" Value="{Binding CanvasX}" />
+                            <Setter Property="Canvas.Top" Value="{Binding CanvasY}" />
+                        </Style>
+                    </ItemsControl.ItemContainerStyle>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type models:ProcessNodeItem}">
+                            <Grid Width="{Binding Width}" Height="{Binding Height}"
+                                  Cursor="Hand" Tag="{Binding}" ToolTip="{Binding DeviceKey}">
+                                <!-- 生物医药极简风：无阴影、细线边框、6px 小圆角 -->
+                                <Border CornerRadius="6" BorderThickness="1"
+                                        HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
+                                            <Setter Property="BorderBrush" Value="{DynamicResource StrokeBrush}" />
+                                            <Style.Triggers>
+                                                <!-- 阀门：胶囊形 -->
+                                                <DataTrigger Binding="{Binding HasValveGlyph}" Value="True">
+                                                    <Setter Property="CornerRadius" Value="14" />
+                                                    <Setter Property="Background" Value="{DynamicResource SecondarySurfaceBrush}" />
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource StrokeStrongBrush}" />
+                                                </DataTrigger>
+                                                <!-- 阀门开启 -->
+                                                <MultiDataTrigger>
+                                                    <MultiDataTrigger.Conditions>
+                                                        <Condition Binding="{Binding HasValveGlyph}" Value="True" />
+                                                        <Condition Binding="{Binding ValveOpenSignal.BoolValue}" Value="True" />
+                                                    </MultiDataTrigger.Conditions>
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource ValveOpenBrush}" />
+                                                </MultiDataTrigger>
+                                                <!-- 阀门关闭 -->
+                                                <MultiDataTrigger>
+                                                    <MultiDataTrigger.Conditions>
+                                                        <Condition Binding="{Binding HasValveGlyph}" Value="True" />
+                                                        <Condition Binding="{Binding ValveCloseSignal.BoolValue}" Value="True" />
+                                                    </MultiDataTrigger.Conditions>
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource ValveCloseBrush}" />
+                                                </MultiDataTrigger>
+                                                <!-- 阀门屏蔽 -->
+                                                <MultiDataTrigger>
+                                                    <MultiDataTrigger.Conditions>
+                                                        <Condition Binding="{Binding HasValveGlyph}" Value="True" />
+                                                        <Condition Binding="{Binding ValveShieldSignal.BoolValue}" Value="True" />
+                                                    </MultiDataTrigger.Conditions>
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource ValveShieldBrush}" />
+                                                </MultiDataTrigger>
+                                                <!-- 悬停：淡灰背景微染 -->
+                                                <MultiDataTrigger>
+                                                    <MultiDataTrigger.Conditions>
+                                                        <Condition Binding="{Binding RelativeSource={RelativeSource AncestorType=UserControl}, Path=DataContext.IsEditMode}" Value="False" />
+                                                        <Condition Binding="{Binding RelativeSource={RelativeSource Self}, Path=IsMouseOver}" Value="True" />
+                                                    </MultiDataTrigger.Conditions>
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                                </MultiDataTrigger>
+                                                <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                                    <Setter Property="BorderThickness" Value="1.5" />
+                                                </DataTrigger>
+                                                <!-- 运行中 -->
+                                                <MultiDataTrigger>
+                                                    <MultiDataTrigger.Conditions>
+                                                        <Condition Binding="{Binding HasValveGlyph}" Value="False" />
+                                                        <Condition Binding="{Binding IsRunning}" Value="True" />
+                                                    </MultiDataTrigger.Conditions>
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource StatusGoodBrush}" />
+                                                </MultiDataTrigger>
+                                                <!-- 故障脉冲动画 -->
+                                                <DataTrigger Binding="{Binding IsFault}" Value="True">
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource StatusBadBrush}" />
+                                                    <DataTrigger.EnterActions>
+                                                        <BeginStoryboard Name="FaultPulse">
+                                                            <Storyboard>
+                                                                <DoubleAnimation Storyboard.TargetProperty="Opacity"
+                                                                                 From="1" To="0.5"
+                                                                                 Duration="0:0:0.6"
+                                                                                 AutoReverse="True"
+                                                                                 RepeatBehavior="Forever" />
+                                                            </Storyboard>
+                                                        </BeginStoryboard>
+                                                    </DataTrigger.EnterActions>
+                                                    <DataTrigger.ExitActions>
+                                                        <RemoveStoryboard BeginStoryboardName="FaultPulse" />
+                                                    </DataTrigger.ExitActions>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <Grid HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+                                        <!-- 左侧分类色条（极简竖条） -->
+                                        <Border Width="3" HorizontalAlignment="Left" VerticalAlignment="Stretch"
+                                                CornerRadius="6,0,0,6"
+                                                Background="{Binding CategoryColor, Converter={StaticResource StringToBrush}}">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Visibility" Value="{Binding CategoryColor, Converter={StaticResource EmptyToCollapsed}}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsTextLabel}" Value="True">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding HasValveGlyph}" Value="True">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                        </Border>
+                                        <!-- 内容区：铺满卡片，留白 -->
+                                        <Grid Margin="6,5,5,5" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+                                            <!-- 阀门渲染（扁平、无渐变） -->
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                <StackPanel.Style>
+                                                    <Style TargetType="StackPanel">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding HasValveGlyph}" Value="True">
+                                                                <Setter Property="Visibility" Value="Visible" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </StackPanel.Style>
+                                                <!-- 阀门状态圆点（扁平） -->
+                                                <Ellipse Width="10" Height="10" Margin="0,0,4,0">
+                                                    <Ellipse.Style>
+                                                        <Style TargetType="Ellipse">
+                                                            <Setter Property="Fill" Value="#9CA3AF" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding ValveOpenSignal.BoolValue}" Value="True">
+                                                                    <Setter Property="Fill" Value="{DynamicResource ValveOpenBrush}" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding ValveCloseSignal.BoolValue}" Value="True">
+                                                                    <Setter Property="Fill" Value="{DynamicResource ValveCloseBrush}" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding ValveShieldSignal.BoolValue}" Value="True">
+                                                                    <Setter Property="Fill" Value="{DynamicResource ValveShieldBrush}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Ellipse.Style>
+                                                </Ellipse>
+                                                <!-- 设备名 -->
+                                                <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" FontSize="{DynamicResource FontSizeCaption}"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}"
+                                                           VerticalAlignment="Center" Margin="0,0,1,0" />
+                                            </StackPanel>
+                                            <!-- 非阀门布局：设备名 + 数据行 -->
+                                            <Grid HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+                                                <Grid.Style>
+                                                    <Style TargetType="Grid">
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding HasValveGlyph}" Value="True">
+                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding IsTextLabel}" Value="True">
+                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Grid.Style>
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto" />
+                                                    <RowDefinition Height="*" />
+                                                </Grid.RowDefinitions>
+                                                <!-- 设备名 -->
+                                                <TextBlock Grid.Row="0" Text="{Binding DisplayName}" FontWeight="SemiBold" FontSize="{DynamicResource FontSizeSmall}"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center"
+                                                           Margin="0,0,0,4" />
+                                                <!-- 动态行列表 -->
+                                                <ItemsControl Grid.Row="1" ItemsSource="{Binding Rows}"
+                                                              HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+                                                    <ItemsControl.ItemContainerStyle>
+                                                        <Style TargetType="ContentPresenter">
+                                                            <Setter Property="HorizontalAlignment" Value="Stretch" />
+                                                            <Setter Property="VerticalAlignment" Value="Stretch" />
+                                                        </Style>
+                                                    </ItemsControl.ItemContainerStyle>
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate>
+                                                            <UniformGrid Rows="{Binding Rows.Count}" />
+                                                        </ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <!-- 行内容：横向 UniformGrid 均分列宽 -->
+                                                            <UniformGrid Columns="{Binding CellCount}" Rows="1"
+                                                                         HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                                                                         Margin="0,1">
+                                                                <ContentPresenter Content="{Binding Cell0}"
+                                                                                  ContentTemplate="{StaticResource CellTpl}"
+                                                                                  HorizontalAlignment="Center"
+                                                                                  VerticalAlignment="Center" />
+                                                                <ContentPresenter Content="{Binding Cell1}"
+                                                                                  ContentTemplate="{StaticResource CellTpl}"
+                                                                                  HorizontalAlignment="Center"
+                                                                                  VerticalAlignment="Center" />
+                                                                <ContentPresenter Content="{Binding Cell2}"
+                                                                                  ContentTemplate="{StaticResource CellTpl}"
+                                                                                  HorizontalAlignment="Center"
+                                                                                  VerticalAlignment="Center">
+                                                                    <ContentPresenter.Style>
+                                                                        <Style TargetType="ContentPresenter">
+                                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                                            <Style.Triggers>
+                                                                                <DataTrigger Binding="{Binding CellCount}" Value="3">
+                                                                                    <Setter Property="Visibility" Value="Visible" />
+                                                                                </DataTrigger>
+                                                                                <DataTrigger Binding="{Binding CellCount}" Value="4">
+                                                                                    <Setter Property="Visibility" Value="Visible" />
+                                                                                </DataTrigger>
+                                                                            </Style.Triggers>
+                                                                        </Style>
+                                                                    </ContentPresenter.Style>
+                                                                </ContentPresenter>
+                                                                <ContentPresenter Content="{Binding Cell3}"
+                                                                                  ContentTemplate="{StaticResource CellTpl}"
+                                                                                  HorizontalAlignment="Center"
+                                                                                  VerticalAlignment="Center">
+                                                                    <ContentPresenter.Style>
+                                                                        <Style TargetType="ContentPresenter">
+                                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                                            <Style.Triggers>
+                                                                                <DataTrigger Binding="{Binding CellCount}" Value="4">
+                                                                                    <Setter Property="Visibility" Value="Visible" />
+                                                                                </DataTrigger>
+                                                                            </Style.Triggers>
+                                                                        </Style>
+                                                                    </ContentPresenter.Style>
+                                                                </ContentPresenter>
+                                                            </UniformGrid>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </Grid>
+                                            <!-- 文本标注布局：仅显示居中文本，无边框色条 -->
+                                            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                       TextWrapping="Wrap" TextAlignment="Center"
+                                                       FontSize="{DynamicResource FontSizeCaption}" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                                       Text="{Binding DisplayName}">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsTextLabel}" Value="True">
+                                                                <Setter Property="Visibility" Value="Visible" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </Grid>
+                                        <Rectangle Width="12" Height="12" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                                   Fill="#80000000" Cursor="SizeNWSE"
+                                                   Tag="{Binding}" IsHitTestVisible="True"
+                                                   Visibility="{Binding DataContext.IsEditMode, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVis}}"
+                                                   MouseLeftButtonDown="ResizeHandle_MouseLeftButtonDown"
+                                                   MouseMove="ResizeHandle_MouseMove"
+                                                   MouseLeftButtonUp="ResizeHandle_MouseLeftButtonUp" />
+                                    </Grid>
+                                </Border>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- 对齐参考线（拖拽时由 code-behind 动态控制） -->
+                <Line x:Name="AlignGuideH" Stroke="{DynamicResource AccentBrush}" StrokeThickness="1" StrokeDashArray="4,3"
+                      X1="0" Y1="0" X2="1100" Y2="0" Visibility="Collapsed" IsHitTestVisible="False" />
+                <Line x:Name="AlignGuideV" Stroke="{DynamicResource AccentBrush}" StrokeThickness="1" StrokeDashArray="4,3"
+                      X1="0" Y1="0" X2="0" Y2="820" Visibility="Collapsed" IsHitTestVisible="False" />
+
+                <!-- 拖拽坐标提示（跟随主题） -->
+                <Border x:Name="CoordTip" Visibility="Collapsed" IsHitTestVisible="False"
+                        CornerRadius="6" Padding="8,4"
+                        Background="{DynamicResource AccentHoverBrush}">
+                    <TextBlock x:Name="CoordTipText" FontSize="{DynamicResource FontSizeCaption}" FontFamily="Consolas"
+                               Foreground="{DynamicResource TextOnAccentBrush}" />
+                </Border>
+
+            </Canvas>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

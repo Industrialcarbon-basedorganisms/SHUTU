@@ -1,0 +1,78 @@
+<UserControl x:Class="PlcHmi.Framework.UI.Views.VariableMonitorView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:runtime="clr-namespace:PlcHmi.Framework.Runtime;assembly=PlcHmi.Framework"
+             Unloaded="VariableMonitorView_Unloaded">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />   <!-- 标题 + 统计卡片 -->
+            <RowDefinition Height="*" />      <!-- 变量表 -->
+        </Grid.RowDefinitions>
+
+        <!-- ===== 标题栏 + 质量统计卡片 ===== -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,12">
+            <TextBlock Style="{StaticResource PageTitleStyle}" Text="{Binding Title}" />
+
+            <!-- 统计卡片行：总数 / Good / Bad / Waiting -->
+            <UniformGrid Columns="4" Rows="1">
+                <Border Style="{StaticResource CardStyle}" Margin="0,0,8,0">
+                    <StackPanel>
+                        <TextBlock Text="{Binding TotalCount}" Style="{StaticResource StatValueTextStyle}" />
+                        <TextBlock Text="变量总数" Style="{StaticResource StatLabelTextStyle}" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource CardStyle}" Margin="4,0,8,0">
+                    <StackPanel>
+                        <TextBlock Text="{Binding GoodCount}" Style="{StaticResource StatValueTextStyle}"
+                                   Foreground="{DynamicResource StatusGoodBrush}" />
+                        <TextBlock Text="数据良好" Style="{StaticResource StatLabelTextStyle}" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource CardStyle}" Margin="4,0,8,0">
+                    <StackPanel>
+                        <TextBlock Text="{Binding BadCount}" Style="{StaticResource StatValueTextStyle}"
+                                   Foreground="{DynamicResource StatusBadBrush}" />
+                        <TextBlock Text="数据异常" Style="{StaticResource StatLabelTextStyle}" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource CardStyle}" Margin="4,0,0,0">
+                    <StackPanel>
+                        <TextBlock Text="{Binding WaitingCount}" Style="{StaticResource StatValueTextStyle}"
+                                   Foreground="{DynamicResource StatusWaitingBrush}" />
+                        <TextBlock Text="等待数据" Style="{StaticResource StatLabelTextStyle}" />
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
+        </StackPanel>
+
+        <!-- ===== 变量监视表 ===== -->
+        <Border Grid.Row="1" Style="{StaticResource CardStyle}" Margin="0" Padding="0">
+            <DataGrid Style="{StaticResource FluentDataGridStyle}"
+                      ColumnHeaderStyle="{StaticResource FluentDataGridColumnHeaderStyle}"
+                      CellStyle="{StaticResource FluentDataGridCellStyle}"
+                      RowStyle="{StaticResource FluentDataGridRowStyle}"
+                      ItemsSource="{Binding Variables}">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="设备" Binding="{Binding DeviceName}" Width="120" />
+                    <DataGridTextColumn Header="变量名" Binding="{Binding Name}" Width="140" />
+                    <DataGridTextColumn Header="角色" Binding="{Binding Semantic}" Width="100" />
+                    <DataGridTextColumn Header="标签" Binding="{Binding Tag}" Width="90" />
+                    <DataGridTextColumn Header="值" Binding="{Binding DisplayValue}" Width="110" IsReadOnly="True" />
+                    <!-- 质量列：着色显示（Good=绿/Bad=红/Waiting=琥珀） -->
+                    <DataGridTextColumn Header="质量" Binding="{Binding Quality}" Width="100">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Foreground"
+                                        Value="{Binding Quality, Converter={StaticResource QualityToBrush}}" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn Header="时间戳(UTC)" Binding="{Binding TimestampUtc, StringFormat=HH:mm:ss}"
+                                        Width="110" />
+                    <DataGridTextColumn Header="注释" Binding="{Binding Comment}" Width="*" />
+                </DataGrid.Columns>
+            </DataGrid>
+        </Border>
+    </Grid>
+</UserControl>

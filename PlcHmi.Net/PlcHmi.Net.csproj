@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>PlcHmi.Net</RootNamespace>
+  </PropertyGroup>
+
+  <!-- 框架层零业务依赖：仅依赖通用 HMI 框架（变量编解码/类型），不引用任何 PostFermentation.* 工程 -->
+  <ItemGroup>
+    <ProjectReference Include="..\PlcHmi.Framework\PlcHmi.Framework.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="S7netplus" Version="0.20.0" />
+    <PackageReference Include="Serilog" Version="4.3.1" />
+    <!-- TouchSocket 聚合包 4.2.14：内含 Sockets（TcpService/TcpClient）模块，传递依赖 TouchSocket.Core（适配器/插件/配置） -->
+    <PackageReference Include="TouchSocket" Version="4.2.14" />
+  </ItemGroup>
+
+</Project>

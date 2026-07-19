@@ -1,0 +1,74 @@
+# 变更日志
+
+本文件记录「枢途」的版本演进。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/)。
+
+## [1.0.2] — 2026-07-19
+
+### 修复（安全与纵深防御）
+- **XXE（net48）**：`TiaService.ValidateSimaticMl` 此前在 .NET Framework 下用裸 `XDocument.Parse` 解析客户端传入的 XML（外部实体默认启用），改为统一走 `SafeParseXml`（DtdProcessing.Prohibit + XmlResolver=null）；修正此前错误注释（net48 默认并不禁止 DTD）
+- **路径穿越 / 任意文件读取（P1）**：MCP 工具 `tia_import_block_from_file` 与 `tia_import_certificate` 直接使用客户端传入的 `filePath`，新增 `SafeResolveImportPath` 校验，仅允许从受控导出目录 `ExportDir` 内导入
+- **更新链接白名单（P2）**：Gitee 返回的 `ReleaseUrl`/`DownloadUrl` 经 `Process.Start` 打开前，校验必须为 `https://gitee.com` 域，防止非常规 scheme 被 shell 误执行
+- **进程启动参数（P2）**：WPF 本地 MCP 服务器启动由字符串拼接 `Arguments` 改为 `ArgumentList` 数组传参，消除任何命令行拼接风险
+- **Openness 调用串行化（P0）**：`RunOpenness` 内部新增独立 `_opennessLock` 自串行化，覆盖此前漏锁的 Stdio 传输路径（SSE/HTTP 已加 `Program._toolLock`），避免多传输并发触碰非线程安全的 TIA Portal Openness 静态会话导致状态损坏/崩溃
+- **危险确认标志可见性（P2）**：`_dangerousConfirmAllowed` 跨线程访问改为 `volatile`，保证 Openness COM 回调线程及时可见
+- **WPF 未处理异常兜底（P2）**：`AddPlcWindow.Add_Click` 补 try/catch 吸收 async void 内 VM 异常；`NotificationService` 两个 `DispatcherTimer` tick lambda 加 try/catch，防止偶发集合异常冒泡到 Dispatcher 触发全局崩溃弹窗
+- **编译修复（阻断级）**：修正两处导致项目无法编译的语法错误——`TiaService.ValidateSimaticMl` 报错消息中被误改为 ASCII 直引号（应中文弯引号，否则字符串提前闭合）；`Program.CloseTiaSession` 被误置于 `Program` 类闭合 `}` 之外（非法顶层方法，花括号不匹配）。实际 `dotnet build` 验证全仓相关工程均 0 错误
+
+## [1.0.1] — 2026-07-19
+
+### 修复（发版链路与运行时稳定性）
+- **发布脚本**：`publish.ps1` 复制 MCP 服务器时使用 `-Filter` 数组触发参数绑定错误（脚本中断、文档未复制、pdb 未清理），改为 `Where-Object` 通配匹配；MCP 源路径缺失分支由静默赋值改为直接 `throw`；LICENSE / THIRD-PARTY-NOTICES 缺失时中断发版而非静默跳过
+- **在线更新**：`UpdateService` Gitee 跳转链接补 `/tag/` 段，修复「去下载」跳 404
+- **工艺流程总览**：导入布局时后台线程修改 ObservableCollection 可能导致崩溃，改为统一封送到 UI 线程；补订阅预填充节点的故障自动滚动事件
+- **MCP 客户端**：重建客户端时先退订再订阅 `ServerExited`，避免匿名 lambda 叠加
+- 版本号统一对齐至 1.0.1（Directory.Build.props / iss 注释 / 关于页与标题栏兜底）
+
+## [1.0.0] — 2026-07-19
+
+### 首个正式版本
+
+#### 新增
+- **WPF 操作台**（.NET 10）：Fluent 风格界面，浅/深双主题，265 个 MCP 工具的图形化操作
+- **MCP 服务器**（net48 + TIA Portal Openness）：支持 stdio 与 HTTP/SSE 双传输
+- **离线工程生成器**：把变量表 + 多个程序块组织成 `.tiaopen.json`，一键生成到 TIA
+- **在线创建块**：FB/FC/OB（SCL 源码）与 DB（成员表格）在线创建入口
+- **版本控制**：项目快照 + Git 集成 + 整包备份/恢复 + XML 语义化 diff
+- **文档导出**：变量表 / 硬件清单 / 块清单 一键导出 Excel（多选项卡）或 CSV（UTF-8 BOM）
+- **项目审计**：未使用块检测、地址冲突、重名变量、交叉引用分析
+- **关于页**：版本号 / 运行时 / 技术栈 / 数据目录，快捷打开日志目录
+
+#### 安全
+- MCP HTTP 服务器本地托管模式启用 Bearer token 鉴权（防止本机其他进程无鉴权驱动 PLC）
+- GitService 全部改用 ArgumentList 传参，SHA/remoteName/remoteUrl 校验防命令注入
+- XML 解析统一禁用 DTD（XXE 防护）
+- TIA 危险确认框（删除/擦除/格式化）默认拒绝自动确认，删除类工具显式声明放行
+- 操作超时后会话标记为脏污，拒绝后续调用避免级联失败
+
+#### 稳定性
+- 修复 MCP HTTP 模式 Process WaitForExit+ReadToEnd 死锁
+- MCP 子进程崩溃主动通知（订阅 Exited），避免 UI 误显示"运行中"空等超时
+- 修复删除类工具被自家安全刹车误伤导致失效的高危回归
+- 异步化 Git push/pull/commit，彻底解决 UI 冻结
+- 12 个 async void 命令方法改 async Task，恢复重入保护与异常兜底
+- 6 个导航 VM 实现 IDisposable + INavigationAware 单例，根治累积内存泄漏
+- TaskScheduler.UnobservedTaskException 兜底
+- 日志改后台批量写入（AsyncFileLogger），不阻塞 UI；跨午夜自动切文件
+
+#### 用户体验
+- 应用图标 / 版本号显示 / 关于页
+- 主窗口最小尺寸约束（1024×640），对话框可缩放（小屏笔记本不再被截断）
+- 高 DPI 下状态栏行高自适应
+- 用户日志友好化：英文异常映射中文提示（45 处），完整堆栈写入 crash.log
+- 深色主题视觉一致性（硬编码色改走主题资源）
+- 危险操作二次确认统一 FluentMessageBox 风格
+
+#### 工程
+- 仓库清理：移除 12MB PDF 手册、TIA 测试工程二进制、17 份构建日志
+- 完善的 .gitignore / .gitattributes
+- 统一的应用元数据（版本/公司/版权）注入所有项目
+- README 工具数与能力清单对齐
+
+### 已知限制
+- HMI 画面创建/导出为 MCP 接口能力，UI 仅做盘点（后续版本补全）
+- 在线监控/强制变量为 MCP 接口能力，UI 暂未暴露
+- 超大项目（数百块）下部分列表未虚拟化，后续优化
