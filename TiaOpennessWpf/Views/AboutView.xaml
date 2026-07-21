@@ -154,14 +154,32 @@
                                 </TextBlock>
                             </StackPanel>
                         </Button>
-                        <!-- 新版本徽章：MainWindow 静默检查发现新版本时显示，点徽章也触发检查更新 -->
-                        <Border Background="{DynamicResource AccentBrush}" CornerRadius="9" Padding="7,2" Margin="8,0,0,0"
-                                VerticalAlignment="Center" Cursor="Hand"
+                        <!-- 新版本徽章：MainWindow 静默检查发现新版本时显示；淡色描边药丸，点击触发检查更新 -->
+                        <Button Command="{Binding CheckUpdateCmd}" Cursor="Hand" Margin="10,0,0,0"
+                                VerticalAlignment="Center" Background="Transparent" BorderThickness="0" Padding="0"
                                 Visibility="{Binding IsUpdateAvailable, Converter={StaticResource BoolToVisibleCollapsed}}"
-                                ToolTip="发现新版本，点击查看">
-                            <TextBlock Text="{Binding LatestVersionText, StringFormat='有新版本 {0}'}"
-                                       Foreground="White" FontSize="{DynamicResource FontSizeMicro}" />
-                        </Border>
+                                ToolTip="发现新版本，点击查看详情并下载">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border x:Name="pill" CornerRadius="10" Padding="9,3"
+                                            Background="{DynamicResource AccentBrushSubtle}"
+                                            BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock Text="&#xE896;" FontFamily="{StaticResource FluentIconFont}" FontSize="12"
+                                                       Foreground="{DynamicResource AccentBrush}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                            <TextBlock Text="{Binding LatestVersionText, StringFormat='新版本 {0} 可用'}"
+                                                       Foreground="{DynamicResource AccentBrush}" FontWeight="SemiBold"
+                                                       FontSize="{DynamicResource FontSizeSmall}" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="pill" Property="BorderThickness" Value="1.6" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
                     </StackPanel>
                     <Button Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,12,8"
                             Command="{Binding OpenHomepageCmd}" ToolTip="在浏览器打开 Gitee 项目主页">

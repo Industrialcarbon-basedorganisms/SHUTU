@@ -748,6 +748,63 @@
                         Text="{Binding ConnectionStatusText}" />
                 </StackPanel>
 
+                <!--  发现新版本徽章：启动静默检查发现新版时显示（居中醒目），点击跳「关于」页下载  -->
+                <Button
+                    Grid.Column="2"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    Click="UpdateBadge_Click"
+                    Cursor="Hand"
+                    ToolTip="发现新版本，点击前往「关于」页下载更新"
+                    Visibility="{Binding IsUpdateAvailable, Converter={StaticResource BoolToVisibleCollapsed}}">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border
+                                x:Name="updatePill"
+                                Padding="11,3"
+                                Background="{DynamicResource AccentBrushSubtle}"
+                                BorderBrush="{DynamicResource AccentBrush}"
+                                BorderThickness="1"
+                                CornerRadius="10">
+                                <StackPanel VerticalAlignment="Center" Orientation="Horizontal">
+                                    <TextBlock
+                                        Margin="0,0,7,0"
+                                        VerticalAlignment="Center"
+                                        FontFamily="{StaticResource FluentIconFont}"
+                                        FontSize="{DynamicResource FontSizeSmall}"
+                                        Foreground="{DynamicResource AccentBrush}"
+                                        Text="&#xE896;" />
+                                    <TextBlock
+                                        VerticalAlignment="Center"
+                                        FontSize="{DynamicResource FontSizeSmall}"
+                                        FontWeight="SemiBold"
+                                        Foreground="{DynamicResource AccentBrush}"
+                                        Text="{Binding LatestVersionText, StringFormat='发现新版本 {0} · 点击更新'}" />
+                                </StackPanel>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="updatePill" Property="BorderThickness" Value="1.6" />
+                                </Trigger>
+                                <!--  轻微呼吸动画，让新版提示更醒目（柔和不刺眼）  -->
+                                <EventTrigger RoutedEvent="Loaded">
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation
+                                                Storyboard.TargetName="updatePill"
+                                                Storyboard.TargetProperty="Opacity"
+                                                From="1.0" To="0.82" Duration="0:0:1.3"
+                                                AutoReverse="True" RepeatBehavior="Forever" />
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </EventTrigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Button.Template>
+                </Button>
+
                 <!--  操作异常报警（出错时显示，点击查看详情 / 日志）  -->
                 <ToggleButton
                     x:Name="AlarmToggle"

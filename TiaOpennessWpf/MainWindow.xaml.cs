@@ -99,6 +99,17 @@ public partial class MainWindow : Window
         App.MainVm.RefreshEnv();
     }
 
+    // 点击"发现新版本"徽章：跳转到「关于」页，用户可在此查看更新日志并下载。
+    private void UpdateBadge_Click(object sender, RoutedEventArgs e)
+    {
+        var vm = App.MainVm;
+        var about = vm.NavItems.FirstOrDefault(n => n.View == "AboutView");
+        if (about != null)
+        {
+            vm.CurrentNav = about;
+        }
+    }
+
     // ── Native interop ──────────────────────────────────────────────
 
     [StructLayout(LayoutKind.Sequential)]
