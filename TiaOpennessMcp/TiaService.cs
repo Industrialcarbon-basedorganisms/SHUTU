@@ -157,10 +157,11 @@ namespace TiaOpennessMcp
                                     var dllPath = apiKey.GetValue(assemblyName) as string;
                                     if (!string.IsNullOrEmpty(dllPath) && File.Exists(dllPath))
                                     {
-                                        int major = 0, minor = 0;
-                                        var parts = verName.Split('.');
-                                        int.TryParse(parts[0], out major);
-                                        if (parts.Length > 1) int.TryParse(parts[1], out minor);
+                                        // 关键：按“API 版本”解析（取路径中的 PublicAPI\Vxx 段，如 V15.1），
+                                        // 不用外层 TIA 安装版本 verName。同一安装的 PublicAPI 下常同时有
+                                        // V14/V15/V15.1，必须选最高的——低版本(V14)缺 ProjectBase 会 TypeLoadException。
+                                        var apiSeg = Path.GetFileName(Path.GetDirectoryName(dllPath)); // V15.1
+                                        var (major, minor) = ParseApiVersion(!string.IsNullOrEmpty(apiSeg) ? apiSeg : verName);
                                         versionEntries.Add((major, minor, dllPath));
                                     }
                                 }
@@ -168,9 +169,9 @@ namespace TiaOpennessMcp
                         }
                     }
 
-                    // 优先使用版本号最高的
+                    // 优先精确匹配目标版本(项目后缀/环境变量)，否则取最高。
                     versionEntries.Sort((a, b) =>
-                        b.major != a.major ? b.major.CompareTo(a.major) : b.minor.CompareTo(a.minor));
+                        OpennessVersionPreference.Compare((a.major, a.minor), (b.major, b.minor)));
 
                     foreach (var (_, _, dllPath) in versionEntries)
                         return Assembly.LoadFrom(dllPath);
@@ -196,6 +197,7 @@ namespace TiaOpennessMcp
                     var searchRoots = new[]
                     {
                         Path.Combine(drive.RootDirectory.FullName, @"Program Files\Siemens\Automation"),
+                        Path.Combine(drive.RootDirectory.FullName, @"Siemens\Automation"),
                         Path.Combine(drive.RootDirectory.FullName, @"Siemens")
                     };
 
@@ -206,9 +208,9 @@ namespace TiaOpennessMcp
                     }
                 }
 
-                // 优先使用版本号最高的
+                // 优先精确匹配目标版本(项目后缀/环境变量)，否则取最高。
                 candidates.Sort((a, b) =>
-                    b.major != a.major ? b.major.CompareTo(a.major) : b.minor.CompareTo(a.minor));
+                    OpennessVersionPreference.Compare((a.major, a.minor), (b.major, b.minor)));
 
                 foreach (var (_, _, apiDir) in candidates)
                 {
@@ -230,28 +232,101 @@ namespace TiaOpennessMcp
             {
                 foreach (var dir in Directory.GetDirectories(baseDir, "*Portal V*", SearchOption.TopDirectoryOnly))
                 {
-                    var dirName = Path.GetFileName(dir);
-                    var vIdx = dirName.LastIndexOf("V", StringComparison.OrdinalIgnoreCase);
-                    if (vIdx < 0) continue;
-                    var suffix = dirName.Substring(vIdx + 1); // "18" / "15.1"
-                    int major = 0, minor = 0;
-                    var parts = suffix.Split('.');
-                    int.TryParse(parts[0], out major);
-                    if (parts.Length > 1) int.TryParse(parts[1], out minor);
-
-                    var apiDir = Path.Combine(dir, "PublicAPI", "V" + suffix);
-                    if (Directory.Exists(apiDir))
+                    // 直接枚举 PublicAPI 下所有版本子目录（含嵌套结构），并按“每个 API 子目录自身的
+                    // 版本”(如 PublicAPI\V15.1)解析——不要用外层 Portal 文件夹版本，否则同一安装下的
+                    // V14/V15/V15.1 会被记成相同版本，排序时可能误选低版本(V14 缺 ProjectBase → TypeLoadException)。
+                    foreach (var apiDir in EnumeratePublicApiDirs(dir))
                     {
+                        var (major, minor) = ParseApiVersion(Path.GetFileName(apiDir));
                         candidates.Add((major, minor, apiDir));
-                        continue;
                     }
-                    // 嵌套结构: TIA Portal V18\Portal V18\PublicAPI\V18
-                    var nested = Path.Combine(dir, "Portal V" + suffix, "PublicAPI", "V" + suffix);
-                    if (Directory.Exists(nested))
-                        candidates.Add((major, minor, nested));
                 }
             }
             catch (Exception ex) { LogSilentException(ex); /* ignore - 无权限的目录跳过 */ }
+        }
+
+        /// <summary>枚举一个 Portal Vxx 目录下所有 PublicAPI\Vxx 子目录（含嵌套 Portal Vxx\Portal Vxx 结构）。</summary>
+        private static IEnumerable<string> EnumeratePublicApiDirs(string portalDir)
+        {
+            var dirs = new List<string>();
+            try
+            {
+                var publicApi = Path.Combine(portalDir, "PublicAPI");
+                if (Directory.Exists(publicApi))
+                    dirs.AddRange(Directory.GetDirectories(publicApi, "V*", SearchOption.TopDirectoryOnly));
+                foreach (var nested in Directory.GetDirectories(portalDir, "*Portal V*", SearchOption.TopDirectoryOnly))
+                {
+                    var nestedApi = Path.Combine(nested, "PublicAPI");
+                    if (Directory.Exists(nestedApi))
+                        dirs.AddRange(Directory.GetDirectories(nestedApi, "V*", SearchOption.TopDirectoryOnly));
+                }
+            }
+            catch (Exception ex) { LogSilentException(ex); }
+            return dirs;
+        }
+
+        /// <summary>从版本标识(如 "V15.1" / "15.1" / "V15_1" / "18.0.0.0")解析 major.minor，用于取最高 API 版本。</summary>
+        private static (int major, int minor) ParseApiVersion(string versionText)
+        {
+            int major = 0, minor = 0;
+            if (!string.IsNullOrEmpty(versionText))
+            {
+                var s = versionText.TrimStart('V', 'v').Replace('_', '.');
+                var parts = s.Split('.');
+                int.TryParse(parts[0], out major);
+                if (parts.Length > 1) int.TryParse(parts[1], out minor);
+            }
+            return (major, minor);
+        }
+
+        /// <summary>在加载 Openness 程序集之前，探测运行中的 TIA Portal 进程 exe 路径(含 Portal Vxx)
+        /// 推断版本并锁定目标 API 版本。纯 .NET Process API，不触发 Siemens 程序集加载。
+        /// 仅当尚未由项目后缀/环境变量确定目标版本时生效；多个实例取最高。
+        /// 用于 Attach(无项目路径可推断) 与新建/EnsurePortal 场景。</summary>
+        private static void TryPinVersionFromRunningPortal()
+        {
+            try
+            {
+                if (OpennessVersionPreference.Target.HasValue) return; // 已确定则不覆盖
+
+                int bestMajor = 0, bestMinor = 0;
+                foreach (var proc in Process.GetProcessesByName("Siemens.Automation.Portal"))
+                {
+                    try
+                    {
+                        var path = proc.MainModule != null ? proc.MainModule.FileName : null;
+                        var v = ExtractPortalVersionFromPath(path);
+                        if (v.HasValue && (v.Value.major > bestMajor ||
+                            (v.Value.major == bestMajor && v.Value.minor > bestMinor)))
+                        {
+                            bestMajor = v.Value.major;
+                            bestMinor = v.Value.minor;
+                        }
+                    }
+                    catch (Exception ex) { LogSilentException(ex); }
+                    finally { try { proc.Dispose(); } catch (Exception exd) { LogSilentException(exd); } }
+                }
+                if (bestMajor > 0)
+                {
+                    OpennessVersionPreference.SetTarget(bestMajor, bestMinor);
+                    Log.Write("已探测到运行中的 TIA Portal V" + bestMajor + (bestMinor > 0 ? "." + bestMinor : "")
+                        + "，锁定 Openness API 目标版本。");
+                }
+            }
+            catch (Exception ex) { LogSilentException(ex); }
+        }
+
+        /// <summary>从 exe 完整路径中提取 "Portal Vxx" 段的版本，如 ...\Portal V15_1\bin\... → (15,1)。</summary>
+        private static (int major, int minor)? ExtractPortalVersionFromPath(string exePath)
+        {
+            if (string.IsNullOrEmpty(exePath)) return null;
+            foreach (var seg in exePath.Split(new[] { '\\', '/' }))
+            {
+                var s = seg.Trim();
+                if (s.StartsWith("Portal V", StringComparison.OrdinalIgnoreCase))
+                    return OpennessVersionPreference.Parse(s.Substring("Portal ".Length)); // "V15_1"
+            }
+            return null;
         }
 
         // ---------------------------------------------------------------------
@@ -391,37 +466,29 @@ namespace TiaOpennessMcp
             {
                 try
                 {
-                    bool foundOnDisk = false;
-                    string foundPath = null;
+                    var diskCandidates = new List<(int major, int minor, string apiDir)>();
                     foreach (var drive in DriveInfo.GetDrives())
                     {
                         if (drive.DriveType != DriveType.Fixed) continue;
                         var searchRoots = new[]
                         {
                             Path.Combine(drive.RootDirectory.FullName, @"Program Files\Siemens\Automation"),
+                            Path.Combine(drive.RootDirectory.FullName, @"Siemens\Automation"),
                             Path.Combine(drive.RootDirectory.FullName, "Siemens")
                         };
                         foreach (var root in searchRoots)
                         {
                             if (!Directory.Exists(root)) continue;
-                            foreach (var dir in Directory.GetDirectories(root, "*Portal V*", SearchOption.TopDirectoryOnly))
-                            {
-                                var testDll = Path.Combine(dir, "PublicAPI", Path.GetFileName(dir).Replace("Portal ", ""), "Siemens.Engineering.dll");
-                                // 尝试两种目录命名: PublicAPI\V18 和 PublicAPI\V18
-                                var verSuffix = Path.GetFileName(dir).Substring(Path.GetFileName(dir).LastIndexOf("V") + 1);
-                                testDll = Path.Combine(dir, "PublicAPI", "V" + verSuffix, "Siemens.Engineering.dll");
-                                if (File.Exists(testDll))
-                                {
-                                    foundOnDisk = true;
-                                    foundPath = testDll;
-                                    break;
-                                }
-                            }
-                            if (foundOnDisk) break;
+                            ScanPortalDirectories(root, diskCandidates);
                         }
-                        if (foundOnDisk) break;
                     }
-                    if (foundOnDisk)
+                    string foundPath = null;
+                    foreach (var (_, _, apiDir) in diskCandidates)
+                    {
+                        var testDll = Path.Combine(apiDir, "Siemens.Engineering.dll");
+                        if (File.Exists(testDll)) { foundPath = testDll; break; }
+                    }
+                    if (foundPath != null)
                     {
                         errors.Add(
                             "提示：在磁盘上发现了 TIA Portal 安装（" + foundPath + "），但注册表配置异常。\n" +
@@ -478,6 +545,9 @@ namespace TiaOpennessMcp
 
         public static string OpenProject(string projectPath)
         {
+            // 多版本共存时：在首次加载 Openness 程序集(EnsurePortal→new TiaPortal)之前，
+            // 由项目后缀(.apXX)锁定目标 API 版本，避免用高版本 API 打开低版本项目触发升级。
+            OpennessVersionPreference.SetFromProjectPath(projectPath);
             EnsurePortal();
             // TIA Portal 同一时刻只允许一个项目打开。若已存在打开的项目，
             // 直接接管它，避免 Open 抛出 "Another project is already open"。
@@ -513,6 +583,10 @@ namespace TiaOpennessMcp
         public static string Attach()
         {
             Log.Write("Attach: 开始枚举运行中的 TIA Portal 实例…");
+
+            // 无项目路径可推断版本：先用纯 .NET 探测运行中的 TIA Portal 进程路径锁定目标版本，
+            // 必须在 GetProcesses()(触发 Openness 程序集加载)之前。
+            TryPinVersionFromRunningPortal();
 
             // 预检 Openness 环境。如果环境根本就没配好（未安装/注册表损坏/DLL 缺失），
             // 直接给出可操作的诊断信息，而不是让 LocationProvider.Validation() 抛出
@@ -612,6 +686,9 @@ namespace TiaOpennessMcp
                 throw new InvalidOperationException(
                     "TIA Portal Openness 环境预检未通过，无法启动 TIA Portal。\n\n" + envDiag);
             }
+
+            // 多版本共存且无项目后缀可推断时（如新建项目），探测运行中的 TIA Portal 进程版本锁定。
+            TryPinVersionFromRunningPortal();
 
             try
             {
@@ -6394,6 +6471,7 @@ namespace TiaOpennessMcp
         /// <summary>以只读模式打开项目。</summary>
         public static string OpenProjectReadOnly(string projectPath)
         {
+            OpennessVersionPreference.SetFromProjectPath(projectPath);
             EnsurePortal();
             var existing = _portal.Projects.FirstOrDefault();
             if (existing != null)

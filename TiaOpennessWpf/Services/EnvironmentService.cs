@@ -122,15 +122,27 @@ public static class EnvironmentService
 
     private static EnvItem CheckOpennessApi()
     {
-        var found = ApiCandidates.Where(c => File.Exists(c.DllPath)).ToList();
+        // 检测顺序（任意盘符/目录结构都能覆盖）：
+        //   1) 注册表——权威来源，安装到 D 盘或非常规目录也能拿到精确 DLL 路径；
+        //   2) 硬编码常见 C 盘路径——快速路径；
+        //   3) 全盘扫描兜底——覆盖 X:\Siemens\Automation 等根，并枚举 PublicAPI 子目录，
+        //      兼容 Portal V15_1 文件夹名与 PublicAPI\V15.1 命名不一致的情况。
+        var found = FindFromRegistry();
+        if (found.Count == 0)
+            found = ApiCandidates.Where(c => File.Exists(c.DllPath))
+                                 .Select(c => (Version: c.Version, DllPath: c.DllPath))
+                                 .ToList();
+        if (found.Count == 0)
+            found = FindFromDiskScan();
+
         if (found.Count > 0)
         {
-            var vers = string.Join(", ", found.Select(f => f.Version));
+            var vers = string.Join(", ", found.Select(f => f.Version).Distinct());
             return new EnvItem
             {
                 Name = "TIA Portal Openness API",
                 Ok = true,
-                Detail = "已检测到版本: " + vers,
+                Detail = "已检测到版本: " + vers + "（" + found[0].DllPath + "）",
             };
         }
         return new EnvItem
@@ -141,6 +153,97 @@ public static class EnvironmentService
             Detail = "未找到 Siemens.Engineering.dll。请安装 TIA Portal（安装时勾选 Openness 组件）。" +
                      "默认搜索路径形如：C:\\Program Files\\Siemens\\Automation\\Portal Vxx\\PublicAPI\\Vxx\\",
         };
+    }
+
+    /// <summary>
+    /// 从注册表读取已注册的 Openness API DLL 路径（权威来源，不受安装盘符/目录结构影响）。
+    /// 结构：HKLM\SOFTWARE\Siemens\Automation\Openness\{ver}\PublicAPI\{asmVer}，
+    /// 值名 Siemens.Engineering = DLL 完整路径。
+    /// </summary>
+    private static List<(string Version, string DllPath)> FindFromRegistry()
+    {
+        var result = new List<(string Version, string DllPath)>();
+        try
+        {
+            using var root = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Siemens\Automation\Openness");
+            if (root == null) return result;
+            foreach (var ver in root.GetSubKeyNames())
+            {
+                using var apiRoot = root.OpenSubKey(ver + @"\PublicAPI");
+                if (apiRoot == null) continue;
+                foreach (var asmVer in apiRoot.GetSubKeyNames())
+                {
+                    using var asmKey = apiRoot.OpenSubKey(asmVer);
+                    if (asmKey?.GetValue("Siemens.Engineering") is string dll
+                        && !string.IsNullOrEmpty(dll) && File.Exists(dll))
+                    {
+                        result.Add((asmVer, dll));
+                    }
+                }
+            }
+        }
+        catch { /* 注册表不可读时忽略，交给后续扫描 */ }
+        return result;
+    }
+
+    /// <summary>
+    /// 全盘扫描兜底：遍历所有固定磁盘的 Siemens 安装根，枚举 Portal Vxx\PublicAPI 下的所有
+    /// 版本子目录，找到含 Siemens.Engineering.dll 的目录。兼容 D 盘、Siemens\Automation 中间层，
+    /// 以及 Portal V15_1 / PublicAPI\V15.1 命名不一致的情况。
+    /// </summary>
+    private static List<(string Version, string DllPath)> FindFromDiskScan()
+    {
+        var result = new List<(string Version, string DllPath)>();
+        try
+        {
+            foreach (var drive in DriveInfo.GetDrives())
+            {
+                if (drive.DriveType != DriveType.Fixed) continue;
+                var roots = new[]
+                {
+                    Path.Combine(drive.RootDirectory.FullName, @"Program Files\Siemens\Automation"),
+                    Path.Combine(drive.RootDirectory.FullName, @"Siemens\Automation"),
+                    Path.Combine(drive.RootDirectory.FullName, "Siemens"),
+                };
+                foreach (var root in roots)
+                {
+                    if (!Directory.Exists(root)) continue;
+                    foreach (var portalDir in SafeGetDirs(root, "*Portal V*"))
+                    {
+                        foreach (var apiDir in EnumPublicApiDirs(portalDir))
+                        {
+                            var dll = Path.Combine(apiDir, "Siemens.Engineering.dll");
+                            if (File.Exists(dll))
+                                result.Add((Path.GetFileName(apiDir), dll));
+                        }
+                    }
+                }
+            }
+        }
+        catch { /* 扫描失败忽略 */ }
+        return result;
+    }
+
+    /// <summary>枚举一个 Portal Vxx 目录下所有 PublicAPI\Vxx 子目录（含嵌套 Portal Vxx\Portal Vxx 结构）。</summary>
+    private static IEnumerable<string> EnumPublicApiDirs(string portalDir)
+    {
+        var dirs = new List<string>();
+        var publicApi = Path.Combine(portalDir, "PublicAPI");
+        if (Directory.Exists(publicApi))
+            dirs.AddRange(SafeGetDirs(publicApi, "V*"));
+        foreach (var nested in SafeGetDirs(portalDir, "*Portal V*"))
+        {
+            var nestedApi = Path.Combine(nested, "PublicAPI");
+            if (Directory.Exists(nestedApi))
+                dirs.AddRange(SafeGetDirs(nestedApi, "V*"));
+        }
+        return dirs;
+    }
+
+    private static IEnumerable<string> SafeGetDirs(string path, string pattern)
+    {
+        try { return Directory.GetDirectories(path, pattern, SearchOption.TopDirectoryOnly); }
+        catch { return System.Array.Empty<string>(); }
     }
 
     private static EnvItem CheckUserGroup()

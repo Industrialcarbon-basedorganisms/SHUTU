@@ -105,6 +105,8 @@ public sealed class TiaMcpClient : IDisposable
         if (string.IsNullOrEmpty(_serverExe) || !File.Exists(_serverExe))
             throw new FileNotFoundException("未找到 MCP 服务器进程：" + _serverExe, _serverExe);
 
+        PinTargetTiaVersionEnv();
+
         _process = new Process
         {
             StartInfo = new ProcessStartInfo
@@ -218,6 +220,8 @@ public sealed class TiaMcpClient : IDisposable
         // 启动前先杀掉可能仍占用端口的旧服务器进程，避免 "端口已被占用" FATAL
         KillExistingServerProcesses();
 
+        PinTargetTiaVersionEnv();
+
         _process = new Process
         {
             StartInfo = new ProcessStartInfo
@@ -259,6 +263,53 @@ public sealed class TiaMcpClient : IDisposable
                 File.WriteAllText(PidFilePath, _process.Id.ToString());
         }
         catch { /* 写 PID 文件失败不影响启动 */ }
+    }
+
+    /// <summary>多版本 TIA Portal 共存时，在启动 MCP 子进程前探测运行中的 TIA Portal 进程版本，
+    /// 通过进程级环境变量 TIA_TARGET_VERSION 传给子进程（stdio 的 UseShellExecute=false 继承父环境，
+    /// SSE 的 UseShellExecute=true 亦继承父进程环境块）。MCP 侧 Attach/EnsurePortal 会再次校正，
+    /// 此处仅提供启动期的早期提示。用户已显式设置该环境变量时不覆盖。</summary>
+    private static void PinTargetTiaVersionEnv()
+    {
+        try
+        {
+            if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("TIA_TARGET_VERSION")))
+                return;
+
+            int bestMajor = 0, bestMinor = 0;
+            foreach (var proc in Process.GetProcessesByName("Siemens.Automation.Portal"))
+            {
+                try
+                {
+                    var path = proc.MainModule?.FileName;
+                    if (string.IsNullOrEmpty(path)) continue;
+                    foreach (var seg in path.Split('\\', '/'))
+                    {
+                        var s = seg.Trim();
+                        if (!s.StartsWith("Portal V", StringComparison.OrdinalIgnoreCase)) continue;
+                        var verText = s.Substring("Portal V".Length).Replace('_', '.');
+                        var parts = verText.Split('.');
+                        if (parts.Length == 0 || !int.TryParse(parts[0], out var major) || major <= 0) break;
+                        int minor = 0;
+                        if (parts.Length > 1) int.TryParse(parts[1], out minor);
+                        if (major > bestMajor || (major == bestMajor && minor > bestMinor))
+                        {
+                            bestMajor = major;
+                            bestMinor = minor;
+                        }
+                        break;
+                    }
+                }
+                catch { /* 无权限读取 MainModule 等，跳过 */ }
+                finally { try { proc.Dispose(); } catch { } }
+            }
+            if (bestMajor > 0)
+            {
+                var ver = bestMinor > 0 ? bestMajor + "." + bestMinor : bestMajor.ToString();
+                Environment.SetEnvironmentVariable("TIA_TARGET_VERSION", ver);
+            }
+        }
+        catch { /* 探测失败不影响启动 */ }
     }
 
     /// <summary>PID 文件路径（与服务器 exe 同目录）。

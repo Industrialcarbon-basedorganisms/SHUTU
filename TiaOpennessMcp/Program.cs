@@ -24,6 +24,99 @@ namespace TiaOpennessMcp
     }
 
     /// <summary>
+    /// 多版本 TIA Portal 共存时的 Openness API 版本选择策略。
+    ///
+    /// Openness 铁律：进程一旦加载某版本的 Siemens.Engineering.dll 即锁定，决定驱动/接管
+    /// 哪个版本的 TIA Portal，整个进程生命周期不可更换。因此必须在“首次加载 Openness
+    /// 程序集之前”确定目标版本。
+    ///
+    /// 选择优先级：
+    ///   1) 显式目标版本 Target（由项目文件后缀 .apXX 推断，或环境变量 TIA_TARGET_VERSION 指定）
+    ///      —— 精确匹配，避免用高版本 API 打开低版本项目而触发“升级项目”。
+    ///   2) 未指定时回退“取最高可用版本”（同一安装内 V14/V15/V15.1 取最高，避免低版本缺类型崩溃）。
+    /// </summary>
+    internal static class OpennessVersionPreference
+    {
+        private static (int major, int minor)? _target;
+        private static bool _envChecked;
+
+        /// <summary>目标 API 版本；null 表示未指定（回退取最高）。首次读取时惰性读环境变量 TIA_TARGET_VERSION。</summary>
+        public static (int major, int minor)? Target
+        {
+            get
+            {
+                if (!_envChecked)
+                {
+                    _envChecked = true;
+                    if (_target == null)
+                    {
+                        var v = Parse(Environment.GetEnvironmentVariable("TIA_TARGET_VERSION"));
+                        if (v.HasValue) _target = v;
+                    }
+                }
+                return _target;
+            }
+        }
+
+        /// <summary>由项目文件路径(如 ...\项目1.ap15_1)推断并设置目标版本。
+        /// 必须在首次加载 Openness 程序集(new TiaPortal / GetProcesses)之前调用才有效；
+        /// 若程序集已加载则无效（版本已锁定）。项目后缀优先级高于环境变量。</summary>
+        public static void SetFromProjectPath(string projectPath)
+        {
+            if (string.IsNullOrEmpty(projectPath)) return;
+            var ext = Path.GetExtension(projectPath); // ".ap15_1" / ".ap18"
+            if (string.IsNullOrEmpty(ext)) return;
+            ext = ext.TrimStart('.');
+            if (ext.StartsWith("ap", StringComparison.OrdinalIgnoreCase) && ext.Length > 2)
+                ext = ext.Substring(2); // "15_1" / "18"
+            var v = Parse(ext);
+            if (v.HasValue)
+            {
+                _target = v;
+                _envChecked = true; // 锁定，不再被环境变量覆盖
+            }
+        }
+
+        /// <summary>显式设置目标版本（如由运行中的 TIA Portal 进程推断）。项目后缀/环境变量优先级更高。</summary>
+        public static void SetTarget(int major, int minor)
+        {
+            if (major <= 0) return;
+            _target = (major, minor);
+            _envChecked = true;
+        }
+
+        /// <summary>解析 "15.1" / "15_1" / "V15.1" / "18" / "18.0.0.0" → (major, minor)。无法解析返回 null。</summary>
+        public static (int major, int minor)? Parse(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return null;
+            var s = text.Trim().TrimStart('V', 'v').Replace('_', '.');
+            var parts = s.Split('.');
+            if (parts.Length == 0 || !int.TryParse(parts[0], out var major) || major <= 0)
+                return null;
+            int minor = 0;
+            if (parts.Length > 1) int.TryParse(parts[1], out minor);
+            return (major, minor);
+        }
+
+        /// <summary>true 表示 (major,minor) 恰好等于目标版本。</summary>
+        public static bool IsExactMatch(int major, int minor)
+        {
+            var t = Target;
+            return t.HasValue && t.Value.major == major && t.Value.minor == minor;
+        }
+
+        /// <summary>候选版本排序比较器：优先精确匹配目标版本，否则版本号高者优先。供 List.Sort 使用。</summary>
+        public static int Compare((int major, int minor) a, (int major, int minor) b)
+        {
+            bool am = IsExactMatch(a.major, a.minor);
+            bool bm = IsExactMatch(b.major, b.minor);
+            if (am != bm) return am ? -1 : 1;
+            if (a.major != b.major) return b.major.CompareTo(a.major);
+            return b.minor.CompareTo(a.minor);
+        }
+    }
+
+    /// <summary>
     /// Siemens.Engineering.dll 的运行时解析器。
     ///
     /// 背景：本程序编译时引用 Siemens.Engineering.dll（来自 TIA Portal Openness SDK），
@@ -60,20 +153,29 @@ namespace TiaOpennessMcp
             if (name == null || !name.StartsWith("Siemens.", StringComparison.OrdinalIgnoreCase))
                 return null;
 
+            // 收集所有存在的候选，按“优先精确匹配目标版本(项目后缀/环境变量)，否则取最高”排序。
+            // 多版本共存时避免用高版本 API 打开低版本项目（会触发项目升级）。
+            var found = new List<(int major, int minor, string path)>();
             foreach (var dir in CandidatePaths)
             {
                 var path = Path.Combine(dir, name + ".dll");
-                if (File.Exists(path))
+                if (!File.Exists(path)) continue;
+                var pv = OpennessVersionPreference.Parse(Path.GetFileName(dir)); // dir 末段如 V18 / V15.1
+                found.Add((pv?.major ?? 0, pv?.minor ?? 0, path));
+            }
+            found.Sort((a, b) => OpennessVersionPreference.Compare((a.major, a.minor), (b.major, b.minor)));
+
+            foreach (var entry in found)
+            {
+                var path = entry.path;
+                try
                 {
-                    try
-                    {
-                        Log.Write("OpennessAssemblyResolver: 从本机 TIA Portal 加载 " + name + " -> " + path);
-                        return System.Reflection.Assembly.LoadFrom(path);
-                    }
-                    catch (Exception ex)
-                    {
-                        Log.Write("OpennessAssemblyResolver: 加载 " + path + " 失败: " + ex.Message);
-                    }
+                    Log.Write("OpennessAssemblyResolver: 从本机 TIA Portal 加载 " + name + " -> " + path);
+                    return System.Reflection.Assembly.LoadFrom(path);
+                }
+                catch (Exception ex)
+                {
+                    Log.Write("OpennessAssemblyResolver: 加载 " + path + " 失败: " + ex.Message);
                 }
             }
             Log.Write("OpennessAssemblyResolver: 未能在本机 TIA Portal 找到 " + name
