@@ -2,6 +2,13 @@
 
 本文件记录「枢途」的版本演进。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/)。
 
+## [1.0.3] — 2026-07-21
+
+### 修复（多版本共存与环境检测）
+- **Openness API 版本选择（P0）**：多台 TIA Portal 大版本共存（如 V15.1 + V18）或单安装内含多个 `PublicAPI\Vxx` 子目录时，此前一律「取最高」，导致打开 `.ap15_1` 项目却加载了不含 `ProjectBase` 的 V14 API，抛 `TypeLoadException`。新增 `OpennessVersionPreference` 统一版本选择策略：**精确匹配目标版本 > 取最高**；目标版本来源优先级为 **项目后缀（.apXX）> 环境变量 `TIA_TARGET_VERSION` > 运行中博途进程探测 > 取最高**
+- **D 盘 / 非标准路径检测**：WPF 环境自检与 MCP 磁盘扫描此前对安装于 `D:\Siemens\Automation\Portal V*` 等非默认盘符的博途识别为「未安装」（红叉）。补注册表 + 全盘固定驱动器扫描，覆盖非 C 盘安装
+- **进程版本探测**：`TiaService.Attach`/`EnsurePortal` 在加载 Openness 前，通过运行中的 `Siemens.Automation.Portal` 进程路径推断目标版本；WPF 启动 MCP 前同样探测并写入 `TIA_TARGET_VERSION` 环境变量
+
 ## [1.0.2] — 2026-07-19
 
 ### 修复（安全与纵深防御）
