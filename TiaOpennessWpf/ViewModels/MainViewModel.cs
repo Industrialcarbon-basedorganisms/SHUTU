@@ -448,7 +448,13 @@ public sealed class MainViewModel : ViewModelBase
     public void ShowDialogWithMask(System.Windows.Window dialog)
     {
         IsDialogOpen = true;
-        try { dialog.ShowDialog(); }
+        try
+        {
+            // 强制置顶：规避 WPF 无边框主窗/弹窗 + WindowChrome 下 ShowDialog 的 z-order bug
+            // （子窗/二级弹窗会落到下层被遮挡）。对话框均为模态，置顶期间独占焦点。
+            dialog.Topmost = true;
+            dialog.ShowDialog();
+        }
         finally { IsDialogOpen = false; }
     }
 

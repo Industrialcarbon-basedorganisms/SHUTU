@@ -395,7 +395,10 @@ public sealed class HardwareViewModel : ViewModelBase
 
     private void OpenAddPlc()
     {
-        var wnd = new AddPlcWindow(this) { Owner = Application.Current.MainWindow };
+        // 不设置 Owner：本应用主窗与子窗均为 WindowStyle=None + WindowChrome，
+        // 一旦设 Owner，ShowDialog 子窗会落到主窗后面被“硬件配置”等内容遮挡（WPF z-order bug）。
+        // 与其它 BaseDialog 保持一致，作为顶层模态窗口显示在最前。
+        var wnd = new AddPlcWindow(this);
         _main.ShowDialogWithMask(wnd);
     }
 
