@@ -155,6 +155,91 @@ public static class EnvironmentService
         };
     }
 
+    // ---------------------------------------------------------------------
+    // 版本枚举（供“新建项目选版本”“attach 多实例选版本”使用；纯 Win32/注册表，绝不加载 Openness）
+    // ---------------------------------------------------------------------
+
+    /// <summary>返回本机已安装的 Openness 版本（规范化为 "V20"/"V15.1"），最高版本在前。
+    /// 复用与环境自检相同的检测链：注册表 → 常见路径 → 全盘扫描。</summary>
+    public static List<string> ListInstalledVersions()
+    {
+        var found = FindFromRegistry();
+        if (found.Count == 0)
+            found = ApiCandidates.Where(c => File.Exists(c.DllPath))
+                                 .Select(c => (Version: c.Version, DllPath: c.DllPath))
+                                 .ToList();
+        if (found.Count == 0)
+            found = FindFromDiskScan();
+        return found.Select(f => NormalizeVersionLabel(f.Version))
+                    .Where(v => v != null).Select(v => v!)
+                    .Distinct()
+                    .OrderByDescending(VersionSortKey)
+                    .ToList();
+    }
+
+    /// <summary>枚举当前运行中的 TIA Portal 实例版本（规范化为 "V20"/"V15.1"），最高在前。
+    /// 用于 attach 时在多实例并存下让用户选择要连接的版本。</summary>
+    public static List<string> ListRunningPortalVersions()
+    {
+        var result = new List<string>();
+        try
+        {
+            foreach (var proc in Process.GetProcessesByName("Siemens.Automation.Portal"))
+            {
+                try
+                {
+                    var path = proc.MainModule != null ? proc.MainModule.FileName : null;
+                    var v = ExtractPortalVersionLabel(path);
+                    if (v != null) result.Add(v);
+                }
+                catch { /* 跨位数/权限不足读不到 MainModule，忽略该进程 */ }
+                finally { try { proc.Dispose(); } catch { } }
+            }
+        }
+        catch { /* 进程枚举失败忽略 */ }
+        return result.Distinct().OrderByDescending(VersionSortKey).ToList();
+    }
+
+    /// <summary>从 exe 完整路径提取 "Portal Vxx" 段并规范化为 "Vxx"，如 ...\Portal V15_1\bin\... → "V15.1"。</summary>
+    private static string? ExtractPortalVersionLabel(string? exePath)
+    {
+        if (string.IsNullOrEmpty(exePath)) return null;
+        foreach (var seg in exePath!.Split('\\', '/'))
+        {
+            var s = seg.Trim();
+            if (s.StartsWith("Portal V", System.StringComparison.OrdinalIgnoreCase))
+                return NormalizeVersionLabel(s.Substring("Portal ".Length)); // "V15_1"
+        }
+        return null;
+    }
+
+    /// <summary>把 "V18"/"18.0.0.0"/"V15_1"/"15.1" 规范化为 "V18"/"V15.1"；无法解析返回 null。</summary>
+    private static string? NormalizeVersionLabel(string? text)
+    {
+        var v = ParseVer(text);
+        if (v == null) return null;
+        return v.Value.minor > 0 ? "V" + v.Value.major + "." + v.Value.minor : "V" + v.Value.major;
+    }
+
+    /// <summary>解析 "V18"/"18.0.0.0"/"15_1"/"15.1" → (major, minor)。无法解析返回 null。</summary>
+    private static (int major, int minor)? ParseVer(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return null;
+        var s = text!.Trim().TrimStart('V', 'v').Replace('_', '.');
+        var parts = s.Split('.');
+        if (parts.Length == 0 || !int.TryParse(parts[0], out var major) || major <= 0) return null;
+        int minor = 0;
+        if (parts.Length > 1) int.TryParse(parts[1], out minor);
+        return (major, minor);
+    }
+
+    /// <summary>版本排序键（major*1000+minor），供“最高版本在前”排序。</summary>
+    private static int VersionSortKey(string label)
+    {
+        var v = ParseVer(label);
+        return v == null ? 0 : v.Value.major * 1000 + v.Value.minor;
+    }
+
     /// <summary>
     /// 从注册表读取已注册的 Openness API DLL 路径（权威来源，不受安装盘符/目录结构影响）。
     /// 结构：HKLM\SOFTWARE\Siemens\Automation\Openness\{ver}\PublicAPI\{asmVer}，

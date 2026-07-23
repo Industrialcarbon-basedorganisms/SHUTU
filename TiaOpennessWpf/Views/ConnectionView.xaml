@@ -91,6 +91,7 @@
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="Auto" />
                                             <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
                                         </Grid.RowDefinitions>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="Auto" SharedSizeGroup="NewProjectLabel" />
@@ -102,6 +103,11 @@
                                         <TextBlock Grid.Row="1" Grid.Column="0" Text="名称" Style="{StaticResource FieldLabelStyle}" Margin="0,8,0,0" VerticalAlignment="Center" />
                                         <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding ProjectName, UpdateSourceTrigger=PropertyChanged}"
                                                  Style="{StaticResource ConfigInputStyle}" Margin="0,8,0,0" />
+                                        <TextBlock Grid.Row="2" Grid.Column="0" Text="版本" Style="{StaticResource FieldLabelStyle}" Margin="0,8,0,0" VerticalAlignment="Center" />
+                                        <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding InstalledVersions}"
+                                                  SelectedItem="{Binding SelectedCreateVersion}"
+                                                  Style="{StaticResource ModernComboBoxStyle}" Margin="0,8,0,0"
+                                                  ToolTip="选择创建项目使用的 TIA Portal 版本（多版本共存时决定项目版本，必要时会自动切换 Openness 内核并重启服务）" />
                                     </Grid>
                                     <Button Content="新建项目" Command="{Binding CreateProjectCmd}"
                                             Style="{StaticResource PrimaryButtonStyle}"
@@ -116,14 +122,30 @@
                 <Rectangle Style="{StaticResource CardSeparator}" Margin="22,0" />
 
                 <Border Padding="22,12,22,18">
-                    <Button Command="{Binding AttachCmd}"
-                            Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Stretch" Padding="16,12"
-                            ToolTip="附加到运行中的 TIA Portal 实例">
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center">
-                            <TextBlock Text="&#xE71B;" Style="{StaticResource FluentIconTextStyle}" FontSize="{DynamicResource FontSizeSection}" Margin="0,0,8,0" VerticalAlignment="Center" />
-                            <TextBlock Text="连接运行中的 TIA Portal 实例" FontSize="{DynamicResource FontSizeBody}" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </Button>
+                    <StackPanel>
+                        <!-- 多实例并存时才显示：选择要连接的 TIA Portal 版本，破解 attach 默认取最高版本的歧义 -->
+                        <Grid Margin="0,0,0,10"
+                              Visibility="{Binding ShowAttachVersionPicker, Converter={StaticResource BoolToVisibleCollapsed}}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="连接版本" Style="{StaticResource FieldLabelStyle}"
+                                       VerticalAlignment="Center" Margin="0,0,12,0" />
+                            <ComboBox Grid.Column="1" ItemsSource="{Binding RunningVersions}"
+                                      SelectedItem="{Binding SelectedAttachVersion}"
+                                      Style="{StaticResource ModernComboBoxStyle}"
+                                      ToolTip="检测到多个运行中的 TIA Portal 实例，选择要连接的版本（会自动切换 Openness 内核并重启服务）" />
+                        </Grid>
+                        <Button Command="{Binding AttachCmd}"
+                                Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Stretch" Padding="16,12"
+                                ToolTip="附加到运行中的 TIA Portal 实例">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center">
+                                <TextBlock Text="&#xE71B;" Style="{StaticResource FluentIconTextStyle}" FontSize="{DynamicResource FontSizeSection}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                <TextBlock Text="连接运行中的 TIA Portal 实例" FontSize="{DynamicResource FontSizeBody}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
                 </Border>
             </StackPanel>
         </Border>
