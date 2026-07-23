@@ -1315,6 +1315,12 @@ namespace TiaOpennessMcp
                 new JObject(),
                 new string[0]));
 
+            // ---- 会话版本查询（纯静态，不加载 Openness，可安全预查询）----
+            tools.Add(Tool("tia_session_version",
+                "查询当前 MCP 会话已锁定的 Openness 内核版本与目标版本（不加载 Openness）。",
+                new JObject(),
+                new string[0]));
+
             // ---- 冗余设置（手册 5.8.11）----
             tools.Add(Tool("tia_get_redundancy_info",
                 "读取 PROFINET 冗余系统配置信息。",
@@ -2085,6 +2091,19 @@ namespace TiaOpennessMcp
             {
                 switch (name)
                 {
+                    case "tia_session_version":
+                    {
+                        // 纯静态查询：绝不触碰任何 Siemens 类型，保证在全新进程调用它不会提前锁版本。
+                        var loaded = OpennessVersionPreference.LoadedVersion;
+                        var pin = Environment.GetEnvironmentVariable("TIA_TARGET_VERSION");
+                        var result = new JObject
+                        {
+                            ["opennessLoaded"] = loaded.HasValue,
+                            ["apiVersion"] = loaded.HasValue ? (loaded.Value.major + "." + loaded.Value.minor) : null,
+                            ["targetPin"] = string.IsNullOrWhiteSpace(pin) ? null : pin
+                        };
+                        return (result.ToString(Newtonsoft.Json.Formatting.None), false);
+                    }
                     case "tia_open_project":
                         return (TiaService.OpenProject(Req(args, "projectPath")), false);
                     case "tia_create_project":

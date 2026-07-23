@@ -548,6 +548,25 @@ namespace TiaOpennessMcp
             // 多版本共存时：在首次加载 Openness 程序集(EnsurePortal→new TiaPortal)之前，
             // 由项目后缀(.apXX)锁定目标 API 版本，避免用高版本 API 打开低版本项目触发升级。
             OpennessVersionPreference.SetFromProjectPath(projectPath);
+
+            // 安全网：TIA Openness 铁律——进程一旦加载某版本 Siemens.Engineering 即锁死整个进程生命周期。
+            // 若本会话已锁定某内核版本，而项目目标版本不同，直接给出可操作的错误（而非模糊的兼容性报错）。
+            // 正常路径下 WPF 会在打开前编排重启子进程；此处覆盖外部 MCP 客户端直连、绕过 WPF 的情况。
+            var loadedVer = OpennessVersionPreference.LoadedVersion;
+            var targetVer = OpennessVersionPreference.Target;
+            if (loadedVer.HasValue && targetVer.HasValue
+                && (loadedVer.Value.major != targetVer.Value.major || loadedVer.Value.minor != targetVer.Value.minor))
+            {
+                string loadedStr = loadedVer.Value.major + "." + loadedVer.Value.minor;
+                string targetStr = targetVer.Value.major + "." + targetVer.Value.minor;
+                throw new InvalidOperationException(
+                    "当前 MCP 会话已锁定 Openness 内核 V" + loadedStr + "，无法打开 V" + targetStr
+                    + " 项目（Openness 版本在进程生命周期内不可切换）。请重启/切换 MCP 服务后再打开。 | "
+                    + "This MCP session is locked to Openness kernel V" + loadedStr + " and cannot open a V" + targetStr
+                    + " project (the Openness version cannot be switched within a process lifetime). "
+                    + "Please restart/switch the MCP service and try again.");
+            }
+
             EnsurePortal();
             // TIA Portal 同一时刻只允许一个项目打开。若已存在打开的项目，
             // 直接接管它，避免 Open 抛出 "Another project is already open"。

@@ -40,6 +40,18 @@ namespace TiaOpennessMcp
         private static (int major, int minor)? _target;
         private static bool _envChecked;
 
+        /// <summary>本进程实际已加载的 Openness 内核(Siemens.Engineering)版本；null 表示尚未加载。
+        /// 由 AssemblyResolve 在首次成功加载 Siemens.Engineering 时写入，之后不再变化——
+        /// 代表本进程被锁定的真实内核版本，用于跨版本打开的安全网判断。</summary>
+        public static (int major, int minor)? LoadedVersion { get; private set; }
+
+        /// <summary>记录本进程锁定的内核版本（仅首次生效）。由 AssemblyResolve 调用。</summary>
+        public static void SetLoadedVersion(int major, int minor)
+        {
+            if (LoadedVersion == null && major > 0)
+                LoadedVersion = (major, minor);
+        }
+
         /// <summary>目标 API 版本；null 表示未指定（回退取最高）。首次读取时惰性读环境变量 TIA_TARGET_VERSION。</summary>
         public static (int major, int minor)? Target
         {
@@ -171,7 +183,11 @@ namespace TiaOpennessMcp
                 try
                 {
                     Log.Write("OpennessAssemblyResolver: 从本机 TIA Portal 加载 " + name + " -> " + path);
-                    return System.Reflection.Assembly.LoadFrom(path);
+                    var asm = System.Reflection.Assembly.LoadFrom(path);
+                    // 内核程序集(Siemens.Engineering)首次成功加载即锁定本进程版本，记录其真实版本用于安全网判断。
+                    if (string.Equals(name, "Siemens.Engineering", StringComparison.OrdinalIgnoreCase))
+                        OpennessVersionPreference.SetLoadedVersion(entry.major, entry.minor);
+                    return asm;
                 }
                 catch (Exception ex)
                 {
