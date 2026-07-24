@@ -2,6 +2,20 @@
 
 本文件记录「枢途」的版本演进。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/)。
 
+## [1.0.6] — 2026-07-16
+
+### 修复（多版本共存崩溃 · 进程生命周期）
+- **多版本共存 `0xC0000142` 硬崩溃（P0）**：装有多版本 TIA Portal 时，`Assembly.LoadFrom` 加载某版本 `Siemens.Engineering.dll` 后，其原生依赖可能被系统 `PATH` 中其它版本的同名 DLL 错载，导致 `DllMain` 失败、进程直接崩溃。新增 `NativeDllSearch`，在每次 `LoadFrom` 前通过 `SetDllDirectory` + `PATH` 前置把原生 DLL 搜索路径钉定到同版本目录
+- **读取项目信息不再误启动博途实例**：`GetProjectInfo` 改为无副作用——此前每打开一次连接/项目弹窗都会因 `EnsureProject→EnsurePortal` 而 `new TiaPortal()` 启动一个全新（最高版本）TIA Portal 实例。现仅校验既有会话，未打开项目时直接返回提示，不触发任何 Portal 启动
+- **孤儿 TIA Portal 实例累积**：新增 MCP `/shutdown` 端点；WPF 在版本切换/退出前先优雅关闭服务器让其释放 `_portal`，再兜底 Kill，避免强杀导致 TIA Portal 变孤儿累积引发 `Connection to TiaPortal failed`
+- **切换版本卡住**：版本切换前 `EnsureOldTiaPortalExited` 清理残留 Portal 进程；`ReconfigureAndConnectAsync` 异步等待旧服务器优雅退出，不冻结 UI
+
+### 优化（UI）
+- **弹窗不再遮挡其他软件**：移除 `BaseDialog`/`FluentMessageBox`/`ShowDialogWithMask` 的 `Topmost=true`，改为设置 `Owner`，弹窗不再强制悬浮于所有软件之上
+- **路径栏内嵌浏览图标**：连接页「打开/新建项目」路径栏改为右侧内嵌无边框文件夹图标按钮（`FolderFill` 图标）；新建项目文件夹选择改用 .NET 8+ 原生 `OpenFolderDialog`
+- **消除双重进度遮罩**：移除 `ConnectionView` 自带的页面级遮罩（`BaseDialog` 已统一提供），避免两个进度遮罩叠显
+- **已安装版本枚举更准**：重写 `ListInstalledVersions`，直接扫描 `Portal Vxx\bin\Siemens.Automation.Portal.exe` 判定真实安装，不再依赖卸载后可能残留的注册表/Openness DLL
+
 ## [1.0.5] — 2026-07-16
 
 ### 修复（跨版本项目打开 · 破解进程级 Openness 版本锁定）
