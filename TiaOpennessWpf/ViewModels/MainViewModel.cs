@@ -492,6 +492,13 @@ public sealed class MainViewModel : ViewModelBase
     /// <summary>根据当前设置重新构建并启动客户端（设置页“应用并连接”时调用）。</summary>
     public async Task ReconfigureAndConnectAsync()
     {
+            // 版本切换/重连前，先请求旧服务器优雅退出：让它关闭自己经 Openness 启动的 TIA Portal 实例，
+            // 避免直接强杀导致 TIA Portal 变孤儿累积（反复切版本会引发 "Connection to TiaPortal failed"）。
+            // 异步等待，不冻结 UI；随后的 Dispose 对已退出的进程会瞬间返回。
+            TiaMcpClient old;
+            lock (_clientLock) { old = _client; }
+            try { await old.ShutdownServerGracefullyAsync(); } catch { }
+
             lock (_clientLock)
             {
                 try { _client.Dispose(); } catch { }

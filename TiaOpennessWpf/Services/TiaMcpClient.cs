@@ -639,6 +639,63 @@ public sealed class TiaMcpClient : IDisposable
         }
     }
 
+    /// <summary>
+    /// 请求本地托管的 HTTP 服务器优雅退出：先 POST /shutdown（触发服务端 CloseTiaSession →
+    /// _portal.Dispose() 关闭它经 Openness 启动的 TIA Portal 实例），再异步等待子进程退出。
+    /// 用于版本切换/重连前，避免直接强杀导致 TIA Portal 变孤儿累积（会引发 "Connection to TiaPortal failed"）。
+    /// 尽力而为：非本地 HTTP 托管、进程已退出、请求失败或超时均静默返回，由随后的 Dispose 兜底 Kill。
+    /// 全程 await，不阻塞 UI 线程。
+    /// </summary>
+    public async Task ShutdownServerGracefullyAsync(int waitMs = 10000)
+    {
+        if (_transport != McpTransport.Http || !_launchLocal)
+            return;
+        var proc = _process;
+        if (proc == null)
+            return;
+        try { if (proc.HasExited) return; } catch { return; }
+
+        // 这是一次预期内的主动关闭：先摘掉退出回调与事件抛发，避免优雅退出被误报为"服务器意外退出"。
+        ServerExited = null;
+        try { proc.EnableRaisingEvents = false; } catch { }
+
+        try
+        {
+            using var hc = new HttpClient(new HttpClientHandler { UseProxy = false }) { Timeout = TimeSpan.FromSeconds(3) };
+            if (_authToken != null)
+                hc.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", _authToken);
+            try { await hc.PostAsync(new Uri(_baseUri, "shutdown"), new StringContent("")).ConfigureAwait(false); }
+            catch { /* 服务器可能已在退出中，忽略 */ }
+        }
+        catch { /* 尽力而为 */ }
+
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        while (sw.ElapsedMilliseconds < waitMs)
+        {
+            try { if (proc.HasExited) return; } catch { return; }
+            await Task.Delay(200).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>同步向本地 HTTP 服务器发送 /shutdown（用 Task.Run 包装避免 UI 线程与 async HttpClient 死锁），
+    /// 短超时、尽力而为。供 Dispose（应用退出等同步路径）调用。</summary>
+    private void TryGracefulShutdownServer()
+    {
+        try
+        {
+            var baseUri = _baseUri;
+            var token = _authToken;
+            Task.Run(async () =>
+            {
+                using var hc = new HttpClient(new HttpClientHandler { UseProxy = false }) { Timeout = TimeSpan.FromSeconds(3) };
+                if (token != null)
+                    hc.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+                try { await hc.PostAsync(new Uri(baseUri, "shutdown"), new StringContent("")); } catch { }
+            }).Wait(TimeSpan.FromSeconds(4));
+        }
+        catch { /* 尽力而为，失败由调用方兜底 Kill */ }
+    }
+
     public void Dispose()
     {
         // 先取消：让读循环尽快退出，避免后续释放 stream 时它们还在读
@@ -656,9 +713,23 @@ public sealed class TiaMcpClient : IDisposable
             {
                 if (!_process.HasExited)
                 {
-                    try { _process.StandardInput.Close(); } catch { }
-                    if (!_process.WaitForExit(3000))
-                        _process.Kill();
+                    if (_transport == McpTransport.Http && _launchLocal)
+                    {
+                        // 关键修复：本地托管的 HTTP 服务器被强杀时，它经 Openness 启动的 TIA Portal
+                        // 进程不会随之退出（TIA Portal 不是本子进程的子进程），会变孤儿累积，反复版本切换/
+                        // 退出后触发 "Connection to TiaPortal failed"。因此先发 /shutdown 让服务器优雅退出
+                        // （CloseTiaSession → _portal.Dispose() 关闭 TIA Portal），等待其退出后再兜底 Kill。
+                        // 注：版本切换路径已在 ReconfigureAndConnectAsync 里异步优雅关闭过，此处通常瞬间返回。
+                        TryGracefulShutdownServer();
+                        if (!_process.WaitForExit(8000))
+                            _process.Kill();
+                    }
+                    else
+                    {
+                        try { _process.StandardInput.Close(); } catch { }
+                        if (!_process.WaitForExit(3000))
+                            _process.Kill();
+                    }
                 }
             }
             catch { }

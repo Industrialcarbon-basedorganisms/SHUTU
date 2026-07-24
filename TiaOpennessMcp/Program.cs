@@ -250,6 +250,12 @@ namespace TiaOpennessMcp
             return false;
         }
 
+        /// <summary>请求优雅退出：唤醒 Main 线程，使其执行 MiniHttpServer.Shutdown 与
+        /// CloseTiaSession（释放 TIA Portal），从而在进程结束前关闭由 Openness 启动的 TIA Portal 实例。
+        /// 供 HTTP /shutdown 端点调用 —— WPF 在版本切换/退出前先发此指令，避免强杀导致 TIA Portal 变孤儿累积
+        /// （孤儿累积会引发 "Connection to TiaPortal failed"）。</summary>
+        public static void RequestShutdown() => _shutdownSignal.Set();
+
         public static void Main(string[] args)
         {
             // 被 WPF 以 HTTP/SSE 模式拉起时不应弹出控制台黑窗。
@@ -652,6 +658,16 @@ namespace TiaOpennessMcp
                     if (req.Path == "/sse" && req.Method == "GET")
                     {
                         OpenSse(stream, origin);
+                        return;
+                    }
+                    // 优雅关闭端点：WPF 在版本切换/退出前先发此指令，触发 Program.RequestShutdown()
+                    // → CloseTiaSession → _portal.Dispose()，让本进程启动的 TIA Portal 实例干净关闭，
+                    // 再由 WPF 兜底 Kill。避免强杀 MCP 时 TIA Portal 变孤儿累积导致 "Connection to TiaPortal failed"。
+                    if (req.Path == "/shutdown" && (req.Method == "POST" || req.Method == "GET"))
+                    {
+                        WriteResponse(stream, 200, "application/json", "{\"ok\":true}", origin);
+                        Log.Write("收到 /shutdown 优雅关闭指令，正在触发进程退出（将关闭已启动的 TIA Portal）…");
+                        Program.RequestShutdown();
                         return;
                     }
                     if (req.Path == "/messages" && req.Method == "POST")

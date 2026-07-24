@@ -2308,7 +2308,15 @@ namespace TiaOpennessMcp
         /// <summary>读取当前项目的基本信息：名称、路径、版本、是否已修改、设备数量（PLC/HMI 分类）、当前选中的 PLC 等。</summary>
         public static string GetProjectInfo()
         {
-            EnsureProject();
+            // 信息查询必须无副作用：绝不能因为“读取项目信息”而 new TiaPortal() 启动一个全新的
+            // TIA Portal 实例，否则会出现“每打开一次连接/项目弹窗就启动一次博途 V20”的问题
+            // （EnsureProject→EnsurePortal 在 _portal==null 时会启动最高版本的 TIA Portal）。
+            // 因此这里只校验既有会话（ValidatePortal 仅在检测到已释放时清理，不会启动 Portal），
+            // 未打开项目时直接返回提示，不触发任何 Portal 启动。
+            ValidatePortal();
+            if (_project == null)
+                return "尚未打开项目。请先打开或新建项目，或连接运行中的 TIA Portal 实例"
+                     + "（tia_open_project / tia_create_project / tia_attach）。";
 
             // 统计设备类型：PLC（含 PlcSoftware）/ HMI（含 HmiTarget）/ 其他（如网络、变频器）。
             int plcCount = 0, hmiCount = 0;
