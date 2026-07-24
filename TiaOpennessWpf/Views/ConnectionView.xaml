@@ -57,16 +57,18 @@
                                 <StackPanel>
                                     <TextBlock Text="打开已有项目" FontWeight="SemiBold" FontSize="{DynamicResource FontSizeBody}"
                                                Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,8" />
+                                    <!-- 路径输入框：右侧内嵌文件夹图标按钮，点击弹出文件选择对话框 -->
                                     <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <TextBox Grid.Column="0" Text="{Binding ProjectPath, UpdateSourceTrigger=PropertyChanged}"
-                                                 Style="{StaticResource ConfigInputStyle}" Margin="0,0,8,0" />
-                                        <Button Grid.Column="1" Content="浏览…" Command="{Binding BrowseProjectCmd}"
-                                                Style="{StaticResource SecondaryButtonStyle}"
-                                                ToolTip="浏览选择 TIA 项目文件" />
+                                        <TextBox Text="{Binding ProjectPath, UpdateSourceTrigger=PropertyChanged}"
+                                                 Style="{StaticResource ConfigInputStyle}" Padding="10,7,34,7" />
+                                        <Button Command="{Binding BrowseProjectCmd}"
+                                                Style="{StaticResource BorderlessIconButtonStyle}"
+                                                Width="28" Height="28"
+                                                HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                Padding="0" Margin="2,0"
+                                                ToolTip="浏览选择 TIA 项目文件">
+                                            <TextBlock Text="&#xE8B7;" Style="{StaticResource FluentIconTextStyle}" FontSize="14" />
+                                        </Button>
                                     </Grid>
                                     <TextBlock Style="{StaticResource HintTextStyle}" Margin="0,6,0,0"
                                                Text="例如 C:\Projects\Demo.ap18" />
@@ -98,8 +100,19 @@
                                             <ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Grid.Row="0" Grid.Column="0" Text="文件夹" Style="{StaticResource FieldLabelStyle}" VerticalAlignment="Center" />
-                                        <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding ProjectDir, UpdateSourceTrigger=PropertyChanged}"
-                                                 Style="{StaticResource ConfigInputStyle}" Margin="0" />
+                                        <!-- 文件夹输入框：右侧内嵌文件夹图标按钮，点击弹出目录选择 -->
+                                        <Grid Grid.Row="0" Grid.Column="1" Margin="0">
+                                            <TextBox Text="{Binding ProjectDir, UpdateSourceTrigger=PropertyChanged}"
+                                                     Style="{StaticResource ConfigInputStyle}" Margin="0" Padding="10,7,34,7" />
+                                            <Button Command="{Binding BrowseDirCmd}"
+                                                    Style="{StaticResource BorderlessIconButtonStyle}"
+                                                    Width="28" Height="28"
+                                                    HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                    Padding="0" Margin="2,0"
+                                                    ToolTip="浏览选择项目所在文件夹">
+                                                <TextBlock Text="&#xE8B7;" Style="{StaticResource FluentIconTextStyle}" FontSize="14" />
+                                            </Button>
+                                        </Grid>
                                         <TextBlock Grid.Row="1" Grid.Column="0" Text="名称" Style="{StaticResource FieldLabelStyle}" Margin="0,8,0,0" VerticalAlignment="Center" />
                                         <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding ProjectName, UpdateSourceTrigger=PropertyChanged}"
                                                  Style="{StaticResource ConfigInputStyle}" Margin="0,8,0,0" />

@@ -450,9 +450,10 @@ public sealed class MainViewModel : ViewModelBase
         IsDialogOpen = true;
         try
         {
-            // 强制置顶：规避 WPF 无边框主窗/弹窗 + WindowChrome 下 ShowDialog 的 z-order bug
-            // （子窗/二级弹窗会落到下层被遮挡）。对话框均为模态，置顶期间独占焦点。
-            dialog.Topmost = true;
+            // 确保设置 Owner（调用方可能未设置），使模态对话框自然保持在所有者之上。
+            // 不使用 Topmost=true，避免弹窗遮挡其他软件窗口。
+            dialog.Owner ??= Application.Current?.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive)
+                            ?? Application.Current?.MainWindow;
             dialog.ShowDialog();
         }
         finally { IsDialogOpen = false; }

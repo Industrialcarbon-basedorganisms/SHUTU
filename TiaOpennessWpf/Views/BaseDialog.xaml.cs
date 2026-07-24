@@ -30,7 +30,8 @@ public partial class BaseDialog : Window
         Height = height;
         Owner = Application.Current.MainWindow;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        Topmost = true; // 确保弹窗始终置顶显示，不会被主窗口遮罩层或其它窗口盖住
+        // 不使用 Topmost=true：它会让弹窗强制悬浮在所有窗口（含其他软件）之上。
+        // 设置 Owner 后 WPF 模态对话框自然保持在所有者窗口之上。
 
         // Esc 关闭对话框（标准桌面习惯）。
         // Enter 不在此处统一处理：弹窗内的"执行/确认"按钮的 IsDefault=true 会自动响应 Enter，

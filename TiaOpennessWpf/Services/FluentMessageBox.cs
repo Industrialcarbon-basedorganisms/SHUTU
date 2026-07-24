@@ -38,11 +38,12 @@ public sealed partial class FluentMessageBox : Window
         Buttons buttons = Buttons.OK)
     {
         var box = new FluentMessageBox();
-        box.Owner = Application.Current?.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive);
+        // 设置 Owner：优先取当前活动窗口（可能是主窗口或已打开的弹窗），
+        // 确保消息框显示在正确的所有者之上。不使用 Topmost=true 避免遮挡其他软件。
+        var ownerWin = Application.Current?.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive)
+                      ?? Application.Current?.MainWindow;
+        box.Owner = ownerWin;
         box.WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        // 强制置顶：规避 WPF 无边框窗口 + WindowChrome 下嵌套 ShowDialog 的 z-order bug
-        // （二级/多级消息框会落到一级弹窗之下被遮挡）。消息框为模态，置顶期间独占焦点。
-        box.Topmost = true;
         box.TitleText.Text = title ?? DefaultTitle(severity);
         box.MessageText.Text = message;
         box.IconGlyph.Text = severity switch

@@ -117,19 +117,14 @@ public sealed class ConnectionViewModel : ViewModelBase, INavigationAware
 
     private void BrowseDir()
     {
-        // WPF 无内置文件夹对话框，用 OpenFileDialog 关闭文件名校验来选取目录。
-        var dlg = new OpenFileDialog
+        // 使用 .NET 8+ 内置的 OpenFolderDialog 选择文件夹（而非文件）
+        var dlg = new OpenFolderDialog
         {
             Title = "选择项目所在文件夹",
-            CheckFileExists = false,
-            ValidateNames = false,
-            FileName = "选择此文件夹作为项目目录",
         };
         if (dlg.ShowDialog() == true)
         {
-            var dir = Path.GetDirectoryName(dlg.FileName);
-            if (!string.IsNullOrEmpty(dir))
-                ProjectDir = dir;
+            ProjectDir = dlg.FolderName;
         }
     }
 
