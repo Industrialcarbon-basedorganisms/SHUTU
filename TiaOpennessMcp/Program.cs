@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Net.Sockets;
 using System.Collections.Concurrent;
@@ -182,6 +183,12 @@ namespace TiaOpennessMcp
                 var path = entry.path;
                 try
                 {
+                    // 关键修复（多版本共存 0xC0000142）：在 LoadFrom 之前把目标版本目录钉到原生 DLL
+                    // 搜索路径。Siemens.Engineering.dll 的原生依赖由 Windows 加载器按
+                    // “应用基目录→System32→PATH” 查找；多版本共存时 PATH/系统目录会先命中“另一个版本”
+                    // 的同名 native DLL，版本不匹配致其 DllMain 返回 FALSE → 进程 0xC0000142 硬崩溃
+                    // （无法 try/catch 捕获）。钉到同版本目录后原生依赖精确命中，切换博图版本不再崩溃。
+                    NativeDllSearch.PinDirectory(Path.GetDirectoryName(path));
                     Log.Write("OpennessAssemblyResolver: 从本机 TIA Portal 加载 " + name + " -> " + path);
                     var asm = System.Reflection.Assembly.LoadFrom(path);
                     // 内核程序集(Siemens.Engineering)首次成功加载即锁定本进程版本，记录其真实版本用于安全网判断。
@@ -197,6 +204,92 @@ namespace TiaOpennessMcp
             Log.Write("OpennessAssemblyResolver: 未能在本机 TIA Portal 找到 " + name
                       + "。请确认已安装 TIA Portal（V15~V20，含 Openness 组件）。");
             return null;
+        }
+    }
+
+    /// <summary>
+    /// 把目标版本 TIA Portal Openness 的 PublicAPI 目录钉到原生 DLL 搜索路径。
+    ///
+    /// 背景：Siemens.Engineering.dll 经 Assembly.LoadFrom 加载后，其原生依赖（同目录下的 native
+    /// 辅助 DLL）由 Windows 加载器按“应用基目录 → System32 → PATH”的默认顺序解析。当一台机器
+    /// 安装了多个版本的博图（如 V17 + V18），系统 PATH / 系统目录中可能先命中“另一个版本”的同名
+    /// native DLL，版本不匹配会使其 DllMain 返回 FALSE，进程随即以 0xC0000142
+    /// (STATUS_DLL_INIT_FAILED) 硬崩溃——该错误无法用 try/catch 捕获，表现为“切换博图后 MCP 起不来”。
+    ///
+    /// 修复：在每次 Assembly.LoadFrom(dllPath) 之前调用 PinDirectory，把 dllPath 所在目录（及其上级
+    /// Portal Vxx 目录）置入搜索路径最前：① SetDllDirectory 钉定主搜索目录；② 把这些目录前置进进程
+    /// PATH，覆盖系统 PATH 里其它版本的同名 DLL，使原生依赖精确命中“同版本”目录。
+    /// </summary>
+    internal static class NativeDllSearch
+    {
+        [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool SetDllDirectory(string lpPathName);
+
+        private static readonly object _lock = new object();
+        // 已前置进 PATH 的目录集合（避免重复拼接导致 PATH 无限增长）。
+        private static readonly HashSet<string> _pinned = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>把指定目录钉到原生 DLL 搜索路径（必须在 Assembly.LoadFrom 之前调用）。</summary>
+        public static void PinDirectory(string dllDir)
+        {
+            if (string.IsNullOrEmpty(dllDir))
+                return;
+            try
+            {
+                if (!Directory.Exists(dllDir))
+                    return;
+            }
+            catch { return; }
+
+            lock (_lock)
+            {
+                // ① SetDllDirectory：将该目录插入原生 DLL 搜索路径（仅保留一个，调用即替换）。
+                try { SetDllDirectory(dllDir); }
+                catch { /* 极旧系统可能无此 API，忽略，仍依赖下面的 PATH 前置兜底 */ }
+
+                // ② 前置进进程 PATH：覆盖系统 PATH 中其它版本的同名 native DLL，
+                //    同时纳入上级 Portal Vxx 目录（部分版本的原生依赖放在该层而非 PublicAPI 下）。
+                try { PrependToPath(dllDir); }
+                catch { /* PATH 修改失败不阻断加载 */ }
+            }
+        }
+
+        private static void PrependToPath(string dllDir)
+        {
+            // dllDir 形如 ...\Portal V18\PublicAPI\V18，上级 Portal V18 目录可能也含 native 依赖。
+            var dirs = new List<string> { dllDir };
+            try
+            {
+                var publicApiDir = Path.GetDirectoryName(dllDir.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+                var portalDir = string.IsNullOrEmpty(publicApiDir) ? null : Path.GetDirectoryName(publicApiDir);
+                if (!string.IsNullOrEmpty(portalDir) && Directory.Exists(portalDir))
+                    dirs.Add(portalDir);
+            }
+            catch { /* 路径解析失败仅放弃上级目录，主目录已钉定 */ }
+
+            bool changed = false;
+            foreach (var d in dirs)
+            {
+                if (!_pinned.Contains(d))
+                {
+                    _pinned.Add(d);
+                    changed = true;
+                }
+            }
+            if (!changed) return; // 已全部前置过，无需重拼 PATH
+
+            var existing = Environment.GetEnvironmentVariable("PATH") ?? "";
+            var segments = new List<string>();
+            foreach (var s in existing.Split(';'))
+            {
+                var seg = s?.Trim();
+                if (!string.IsNullOrEmpty(seg) && !dirs.Contains(seg, StringComparer.OrdinalIgnoreCase))
+                    segments.Add(seg);
+            }
+            // 目标版本目录置最前，确保其 native 依赖优先于系统 PATH 中其它版本命中。
+            var newPath = string.Join(";", dirs.Concat(segments));
+            Environment.SetEnvironmentVariable("PATH", newPath);
         }
     }
 

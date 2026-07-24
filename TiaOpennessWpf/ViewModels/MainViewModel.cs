@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Windows;
@@ -504,9 +505,41 @@ public sealed class MainViewModel : ViewModelBase
                 try { _client.Dispose(); } catch { }
                 _client = BuildClient();
             }
+
+            // 关键：旧 MCP 经 _portal.Dispose() 退出后，TIA Portal 进程可能仍在退出过程中
+            // （COM 异步释放，Dispose 返回不等于进程已退出）。此时新 MCP 的 new TiaPortal()
+            // 会因旧实例未完全释放而长时间卡住。此处确保残留 TIA Portal 进程退出后再启动新 MCP。
+            EnsureOldTiaPortalExited();
+
             WireClient(_client);
             await EnsureStartedAsync();
         IsMcpRunning = _client.IsStarted;
+    }
+
+    /// <summary>确保旧 MCP 启动的 TIA Portal 进程已退出，避免新版本 MCP 启动时卡住。
+    /// 优先等待优雅退出（最多 8 秒），超时后强制结束残留进程。版本切换时调用。</summary>
+    private static void EnsureOldTiaPortalExited()
+    {
+        try
+        {
+            var sw = Stopwatch.StartNew();
+            // 先等待最多 8 秒，让 _portal.Dispose() 触发的 TIA Portal 优雅退出完成
+            while (sw.ElapsedMilliseconds < 8000)
+            {
+                if (Process.GetProcessesByName("Siemens.Automation.Portal").Length == 0)
+                    return;
+                Thread.Sleep(500);
+            }
+            // 超时后仍有残留——强制结束。这些进程是由 MCP 经 Openness 启动的后台实例，
+            // 不予区分手动打开的实例（版本切换是明确操作，关闭旧实例是预期行为）。
+            foreach (var proc in Process.GetProcessesByName("Siemens.Automation.Portal"))
+            {
+                try { proc.Kill(entireProcessTree: true); proc.WaitForExit(5000); }
+                catch { /* 进程可能已自行退出 */ }
+                finally { try { proc.Dispose(); } catch { } }
+            }
+        }
+        catch { /* 尽力而为，失败不阻断后续启动 */ }
     }
 
     /// <summary>确保 MCP 服务器已启动并完成握手。</summary>

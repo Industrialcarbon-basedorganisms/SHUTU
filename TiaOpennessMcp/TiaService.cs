@@ -174,7 +174,12 @@ namespace TiaOpennessMcp
                         OpennessVersionPreference.Compare((a.major, a.minor), (b.major, b.minor)));
 
                     foreach (var (_, _, dllPath) in versionEntries)
+                    {
+                        // 多版本共存 0xC0000142 修复：LoadFrom 前钉定原生 DLL 搜索路径到同版本目录，
+                        // 避免原生依赖被系统 PATH 中其它版本的同名 DLL 错载导致 DllMain 失败硬崩溃。
+                        NativeDllSearch.PinDirectory(Path.GetDirectoryName(dllPath));
                         return Assembly.LoadFrom(dllPath);
+                    }
                 }
             }
             catch (Exception ex) { LogSilentException(ex); /* ignore */ }
@@ -216,7 +221,11 @@ namespace TiaOpennessMcp
                 {
                     var candidate = Path.Combine(apiDir, assemblyName + ".dll");
                     if (File.Exists(candidate))
+                    {
+                        // 多版本共存 0xC0000142 修复：LoadFrom 前钉定原生 DLL 搜索路径到同版本目录。
+                        NativeDllSearch.PinDirectory(apiDir);
                         return Assembly.LoadFrom(candidate);
+                    }
                 }
             }
             catch (Exception ex) { LogSilentException(ex); /* ignore */ }

@@ -159,22 +159,47 @@ public static class EnvironmentService
     // 版本枚举（供“新建项目选版本”“attach 多实例选版本”使用；纯 Win32/注册表，绝不加载 Openness）
     // ---------------------------------------------------------------------
 
-    /// <summary>返回本机已安装的 Openness 版本（规范化为 "V20"/"V15.1"），最高版本在前。
-    /// 复用与环境自检相同的检测链：注册表 → 常见路径 → 全盘扫描。</summary>
+    /// <summary>返回本机真正安装了 TIA Portal 主程序的版本（规范化为 "V20"/"V15.1"），最高版本在前。
+    /// 检测标准：Portal Vxx\bin\Siemens.Automation.Portal.exe 存在（只有完整安装才会有此文件）。
+    /// 不再依赖 Openness DLL/注册表（卸载后可能残留），彻底避免列出未安装的版本。</summary>
     public static List<string> ListInstalledVersions()
     {
-        var found = FindFromRegistry();
-        if (found.Count == 0)
-            found = ApiCandidates.Where(c => File.Exists(c.DllPath))
-                                 .Select(c => (Version: c.Version, DllPath: c.DllPath))
-                                 .ToList();
-        if (found.Count == 0)
-            found = FindFromDiskScan();
-        return found.Select(f => NormalizeVersionLabel(f.Version))
-                    .Where(v => v != null).Select(v => v!)
-                    .Distinct()
-                    .OrderByDescending(VersionSortKey)
-                    .ToList();
+        var result = new List<string>();
+        try
+        {
+            // 扫描所有固定磁盘的 Siemens\Automation 目录，找 Portal Vxx 文件夹。
+            foreach (var drive in DriveInfo.GetDrives())
+            {
+                if (drive.DriveType != DriveType.Fixed) continue;
+                var roots = new[]
+                {
+                    Path.Combine(drive.RootDirectory.FullName, @"Program Files\Siemens\Automation"),
+                    Path.Combine(drive.RootDirectory.FullName, @"Siemens\Automation"),
+                    Path.Combine(drive.RootDirectory.FullName, "Siemens"),
+                };
+                foreach (var root in roots)
+                {
+                    if (!Directory.Exists(root)) continue;
+                    foreach (var portalDir in SafeGetDirs(root, "*Portal V*"))
+                    {
+                        // 只有 bin\Siemens.Automation.Portal.exe 存在才算真正安装。
+                        var portalExe = Path.Combine(portalDir, "bin", "Siemens.Automation.Portal.exe");
+                        if (!File.Exists(portalExe)) continue;
+                        // 从目录名提取版本号："Portal V18" → "V18"，"Portal V15_1" → "V15.1"
+                        var dirName = Path.GetFileName(portalDir);
+                        var versionPart = dirName.StartsWith("Portal ", StringComparison.OrdinalIgnoreCase)
+                            ? dirName.Substring("Portal ".Length)
+                            : dirName;
+                        var label = NormalizeVersionLabel(versionPart);
+                        if (label != null) result.Add(label);
+                    }
+                }
+            }
+        }
+        catch { /* 扫描失败忽略 */ }
+        return result.Distinct()
+                     .OrderByDescending(VersionSortKey)
+                     .ToList();
     }
 
     /// <summary>枚举当前运行中的 TIA Portal 实例版本（规范化为 "V20"/"V15.1"），最高在前。

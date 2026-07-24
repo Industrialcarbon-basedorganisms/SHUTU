@@ -67,7 +67,7 @@
                                                 HorizontalAlignment="Right" VerticalAlignment="Center"
                                                 Padding="0" Margin="2,0"
                                                 ToolTip="浏览选择 TIA 项目文件">
-                                            <TextBlock Text="&#xE8B7;" Style="{StaticResource FluentIconTextStyle}" FontSize="14" />
+                                            <TextBlock Text="&#xE8DA;" FontFamily="{StaticResource FluentIconFont}" FontSize="16" Foreground="{DynamicResource TextSecondaryBrush}" />
                                         </Button>
                                     </Grid>
                                     <TextBlock Style="{StaticResource HintTextStyle}" Margin="0,6,0,0"
@@ -110,7 +110,7 @@
                                                     HorizontalAlignment="Right" VerticalAlignment="Center"
                                                     Padding="0" Margin="2,0"
                                                     ToolTip="浏览选择项目所在文件夹">
-                                                <TextBlock Text="&#xE8B7;" Style="{StaticResource FluentIconTextStyle}" FontSize="14" />
+                                                <TextBlock Text="&#xE8DA;" FontFamily="{StaticResource FluentIconFont}" FontSize="16" Foreground="{DynamicResource TextSecondaryBrush}" />
                                             </Button>
                                         </Grid>
                                         <TextBlock Grid.Row="1" Grid.Column="0" Text="名称" Style="{StaticResource FieldLabelStyle}" Margin="0,8,0,0" VerticalAlignment="Center" />
@@ -214,10 +214,8 @@
             </Grid>
         </Border>
 
-        <!-- 页面级处理遮罩：覆盖整个页面，绑定 ConnectionViewModel.IsBusy -->
-        <ContentControl Template="{StaticResource BusyMaskTemplate}" Grid.RowSpan="3"
-                        Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibleCollapsed}}"
-                        Panel.ZIndex="100" />
+        <!-- 页面级遮罩已移除：本页始终在 BaseDialog 中展示，BaseDialog 已提供绑定 IsBusy 的遮罩，
+             此处重复遮罩会导致「两个进度遮罩叠显」。若将来改为独立导航页使用，需重新加回。 -->
     </Grid>
 </UserControl>
 
