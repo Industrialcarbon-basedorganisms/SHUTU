@@ -118,6 +118,26 @@
                                 <DataGridTextColumn Header="文件名" Binding="{Binding FileName}" Width="*" />
                             </DataGrid.Columns>
                         </DataGrid>
+
+                        <!-- 空状态：未扫描时引导 -->
+                        <StackPanel Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="12">
+                            <StackPanel.Style>
+                                <Style TargetType="StackPanel">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Items.Count}" Value="0">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </StackPanel.Style>
+                            <md:PackIcon Kind="FolderSearchOutline" Width="32" Height="32" HorizontalAlignment="Center"
+                                       Foreground="{DynamicResource TextDisabledBrush}" />
+                            <TextBlock Text="暂无可迁移文件" FontWeight="SemiBold" TextAlignment="Center" Margin="0,10,0,4"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" FontSize="{DynamicResource FontSizeBody}" />
+                            <TextBlock Text="选择源目录后点上方「扫描」加载文件列表" TextAlignment="Center"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" FontSize="{DynamicResource FontSizeCaption}" />
+                        </StackPanel>
                     </Grid>
                 </Border>
 

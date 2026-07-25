@@ -113,14 +113,14 @@
         <Border Grid.Row="1" Style="{StaticResource AccentCardStyle}" Padding="14,10" Margin="0,0,0,14"
                 Background="{DynamicResource SecondarySurfaceBrush}"
                 Visibility="{Binding ShowMcpHint, Converter={StaticResource BoolToVisibleCollapsed}}">
-            <StackPanel Orientation="Horizontal">
-                <md:PackIcon Kind="Alert"
+            <DockPanel LastChildFill="True">
+                <md:PackIcon Kind="Alert" DockPanel.Dock="Left"
                            Width="15" Height="15" Foreground="{DynamicResource StatusWaitingBrush}"
                            VerticalAlignment="Center" Margin="0,0,10,0" />
                 <TextBlock Text="未连接 MCP —— 项目审计需先连接 TIA Portal 项目。地址冲突 / 重名 / 未使用块 / 交叉引用 全部基于当前活项目实时分析，以保证审计基于项目当前版本，避免漏报刚修改的内容。"
                            FontSize="{DynamicResource FontSizeSmall}" VerticalAlignment="Center" TextWrapping="Wrap"
                            Foreground="{DynamicResource TextSecondaryBrush}" />
-            </StackPanel>
+            </DockPanel>
         </Border>
 
         <!-- 工具栏 -->

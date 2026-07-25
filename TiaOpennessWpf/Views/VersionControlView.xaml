@@ -73,12 +73,9 @@
                             Padding="20,8"
                             ToolTip="归档整个项目（含硬件/HMI/库），作为完整恢复点纳入版本控制（需连接）" />
                     <!-- 右侧：版本化操作（提交/推送/拉取/设置） -->
-                    <WrapPanel Orientation="Horizontal" DockPanel.Dock="Right">
-                        <TextBlock Text="提交信息:" VerticalAlignment="Center" FontSize="{DynamicResource FontSizeSmall}" Margin="0,0,6,0" />
-                        <TextBox Text="{Binding CommitMessage, UpdateSourceTrigger=PropertyChanged}"
-                                 Width="200" Padding="8,4" VerticalContentAlignment="Center" />
+                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
                         <Button Content="提交" Command="{Binding CommitCmd}"
-                                Style="{StaticResource CompactButtonStyle}" Margin="8,0,8,0"
+                                Style="{StaticResource CompactButtonStyle}" Margin="12,0,8,0"
                                 ToolTip="把当前快照/备份提交到本地 Git 仓库" />
                         <Button Content="推送" Command="{Binding PushCmd}"
                                 Style="{StaticResource CompactButtonStyle}" Margin="0,0,8,0"
@@ -92,7 +89,14 @@
                                 ToolTip="Git 设置（初始化仓库 / 远程地址）">
                             <md:PackIcon Kind="Cog" Width="14" Height="14" />
                         </Button>
-                    </WrapPanel>
+                    </StackPanel>
+                    <!-- 中间：提交信息输入框占满剩余宽度 -->
+                    <DockPanel LastChildFill="True">
+                        <TextBlock DockPanel.Dock="Left" Text="提交信息:" VerticalAlignment="Center" FontSize="{DynamicResource FontSizeSmall}" Margin="0,0,6,0" />
+                        <TextBox Text="{Binding CommitMessage, UpdateSourceTrigger=PropertyChanged}"
+                                 Padding="8,4" VerticalContentAlignment="Center"
+                                 md:HintAssist.Hint="本次提交的变更说明（如：新增电机 FB 块）" />
+                    </DockPanel>
                 </DockPanel>
             </Border>
         </StackPanel>

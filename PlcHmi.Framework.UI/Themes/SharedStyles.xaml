@@ -195,6 +195,8 @@
     <!-- ====================================================================== -->
     <Style x:Key="FluentDataGridStyle" TargetType="DataGrid" BasedOn="{StaticResource {x:Type DataGrid}}">
         <Setter Property="BorderThickness" Value="0" />
+        <!-- 空白区透出卡片背景，避免默认灰底块 -->
+        <Setter Property="Background" Value="Transparent" />
         <Setter Property="GridLinesVisibility" Value="Horizontal" />
         <Setter Property="HeadersVisibility" Value="Column" />
         <Setter Property="CanUserAddRows" Value="False" />

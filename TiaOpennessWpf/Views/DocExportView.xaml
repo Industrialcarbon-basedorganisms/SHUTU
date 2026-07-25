@@ -77,14 +77,14 @@
                 <Border Style="{StaticResource AccentCardStyle}" Padding="14,10" Margin="0,0,0,16"
                         Background="{DynamicResource SecondarySurfaceBrush}"
                         Visibility="{Binding ShowMcpHint, Converter={StaticResource BoolToVisibleCollapsed}}">
-                    <StackPanel Orientation="Horizontal">
-                        <md:PackIcon Kind="Alert"
+                    <DockPanel LastChildFill="True">
+                        <md:PackIcon Kind="Alert" DockPanel.Dock="Left"
                                    Width="15" Height="15" Foreground="{DynamicResource StatusWaitingBrush}"
                                    VerticalAlignment="Center" Margin="0,0,10,0" />
                         <TextBlock Text="未连接 MCP —— 文档导出需先连接 TIA Portal 项目。变量表 / 硬件清单 / 块清单 全部从当前活项目实时导出，以保证交付文档与项目版本一致。请在右下角状态栏启动 MCP 服务并打开项目。"
                                    FontSize="{DynamicResource FontSizeSmall}" VerticalAlignment="Center" TextWrapping="Wrap"
                                    Foreground="{DynamicResource TextSecondaryBrush}" />
-                    </StackPanel>
+                    </DockPanel>
                 </Border>
 
                 <!-- 数据源 + 格式选择 + 一键导出 -->

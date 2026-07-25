@@ -24,8 +24,8 @@
                            Foreground="{DynamicResource AccentBrush}" />
             </Border>
                 <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="服务器设置" Style="{StaticResource PageHeaderStyle}" />
-                    <TextBlock Text="配置 MCP 服务器访问地址与传输方式，应用后即可连接"
+                    <TextBlock Text="设置" Style="{StaticResource PageHeaderStyle}" />
+                    <TextBlock Text="MCP 服务器地址与传输方式 / 日志 / 证书安全，应用后即可连接"
                                Style="{StaticResource PageSubtitleStyle}" />
                 </StackPanel>
             </DockPanel>
