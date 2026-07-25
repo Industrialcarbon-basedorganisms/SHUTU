@@ -53,9 +53,9 @@ public sealed class UdtViewModel : ViewModelBase
         RebuildScl();
 
         // 异步拉取已有 UDT 加入下拉（失败静默，基本类型仍可用）
-        _ = RefreshUserTypesAsync();
+        if (_main.IsMcpRunning) _ = RefreshUserTypesAsync();
         // 启动时自动列出已有 UDT，填充可选列表
-        _ = ListAsync();
+        if (_main.IsMcpRunning) _ = ListAsync();
     }
 
     // ── 属性 ──
@@ -455,7 +455,8 @@ public sealed class UdtViewModel : ViewModelBase
             }
         }
 
-        // 替换成员表格（重新订阅 PropertyChanged → 刷新 SCL）
+        // 替换成员表格（先解除旧订阅，再清空、重新订阅 PropertyChanged → 刷新 SCL）
+        foreach (var old in Members) old.PropertyChanged -= OnMemberPropertyChanged;
         Members.Clear();
         foreach (var m in loaded)
         {
