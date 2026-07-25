@@ -79,16 +79,20 @@
                                 </StackPanel>
                             </Border>
 
-                            <StackPanel Grid.Column="1" VerticalAlignment="Stretch" Margin="16,0" Width="32">
-                                <Rectangle Height="1" Fill="{DynamicResource StrokeBrush}" StrokeDashArray="4,3"
-                                           Stroke="{DynamicResource StrokeBrush}" VerticalAlignment="Bottom"
-                                           Margin="0,0,0,8" />
-                                <TextBlock Text="或" FontSize="{DynamicResource FontSizeBody}" Foreground="{DynamicResource TextDisabledBrush}"
+                            <!-- 垂直分隔：上下虚线 + 居中「或」 -->
+                            <Grid Grid.Column="1" Margin="16,4" Width="32">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="*" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+                                <Rectangle Grid.Row="0" Width="1" HorizontalAlignment="Center" VerticalAlignment="Stretch"
+                                           Stroke="{DynamicResource StrokeBrush}" StrokeDashArray="4,3" Margin="0,0,0,8" />
+                                <TextBlock Grid.Row="1" Text="或" FontSize="{DynamicResource FontSizeBody}" Foreground="{DynamicResource TextDisabledBrush}"
                                            HorizontalAlignment="Center" />
-                                <Rectangle Height="1" Fill="{DynamicResource StrokeBrush}" StrokeDashArray="4,3"
-                                           Stroke="{DynamicResource StrokeBrush}" VerticalAlignment="Top"
-                                           Margin="0,8,0,0" />
-                            </StackPanel>
+                                <Rectangle Grid.Row="2" Width="1" HorizontalAlignment="Center" VerticalAlignment="Stretch"
+                                           Stroke="{DynamicResource StrokeBrush}" StrokeDashArray="4,3" Margin="0,8,0,0" />
+                            </Grid>
 
                             <!-- 新建项目 -->
                             <Border Grid.Column="2" Style="{StaticResource SubCardStyle}">

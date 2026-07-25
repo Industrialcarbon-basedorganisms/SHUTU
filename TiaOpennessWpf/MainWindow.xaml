@@ -936,10 +936,10 @@
                     </ToggleButton.Template>
                 </ToggleButton>
 
-                <!--  MCP 控制弹窗  -->
+                <!--  MCP 控制弹窗（向左偏移更多，避免右缘溢出窗口被裁）  -->
                 <Popup
                     AllowsTransparency="True"
-                    HorizontalOffset="-140"
+                    HorizontalOffset="-260"
                     IsOpen="{Binding IsChecked, ElementName=McpToggle}"
                     Placement="Top"
                     PlacementTarget="{Binding ElementName=McpToggle}"

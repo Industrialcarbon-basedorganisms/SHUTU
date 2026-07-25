@@ -15,7 +15,7 @@ public sealed class HardwareViewModel : ViewModelBase
     private string _filter = string.Empty;
     private string _deviceName = "PLC_1";
     private string _statusText =
-        "输入关键字（如 1516、ET200SP、CPU）后点「搜索」；点「列出全部」可展示整个硬件目录（可能较多）。";
+        "点「刷新」加载项目设备；「硬件配置详情」与「IO 系统」的查询结果会显示在这里。";
     private bool _isBusy;
     private HardwareItem? _selectedItem;
 

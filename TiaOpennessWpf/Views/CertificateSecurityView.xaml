@@ -67,23 +67,21 @@
             </StackPanel>
         </StackPanel>
 
-        <!-- 操作列表 -->
+        <!-- 操作列表：不限高，统一由 BaseDialog 外层滚动，避免双滚动条与末行被截断 -->
         <Border Grid.Row="1" Style="{StaticResource AccentCardStyle}" Margin="0,0,0,16" Padding="20">
-            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" MaxHeight="280">
-                <ItemsControl ItemsSource="{Binding Operations}">
-                    <ItemsControl.GroupStyle>
-                        <StaticResource ResourceKey="OpGroupStyle" />
-                    </ItemsControl.GroupStyle>
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <WrapPanel Orientation="Horizontal" />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                </ItemsControl>
-            </ScrollViewer>
+            <ItemsControl ItemsSource="{Binding Operations}">
+                <ItemsControl.GroupStyle>
+                    <StaticResource ResourceKey="OpGroupStyle" />
+                </ItemsControl.GroupStyle>
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+            </ItemsControl>
         </Border>
 
-        <!-- 结果 -->
+        <!-- 结果：在 BaseDialog 无限高度下 * 行退化为内容高，限高保证结果框可滚动 -->
         <Border Grid.Row="2" Style="{StaticResource AccentCardStyle}">
             <Grid>
                 <Grid.RowDefinitions>
@@ -95,7 +93,7 @@
                     <TextBlock Text="执行结果" Style="{StaticResource SectionHeaderStyle}" Margin="0" VerticalAlignment="Center" />
                 </StackPanel>
                 <TextBox Grid.Row="1" Text="{Binding ResultText}" Style="{StaticResource CodeBoxStyle}"
-                         IsReadOnly="True" Padding="14"
+                         IsReadOnly="True" Padding="14" MinHeight="160" MaxHeight="320"
                          VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
                          FontFamily="{DynamicResource CodeFontFamily}" FontSize="{DynamicResource FontSizeBody}" />
             </Grid>

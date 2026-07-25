@@ -117,6 +117,27 @@
                 <ListBox Grid.Row="1" ItemsSource="{Binding Devices}" SelectedItem="{Binding SelectedDevice}"
                          Style="{StaticResource FluentListBoxStyle}" />
 
+                <!-- 空状态：未加载到设备时给出引导，避免列表区大片空白 -->
+                <StackPanel Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="12">
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Devices.Count}" Value="0">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+                    <md:PackIcon Kind="Devices" Width="32" Height="32" HorizontalAlignment="Center"
+                               Foreground="{DynamicResource TextDisabledBrush}" />
+                    <TextBlock Text="暂无设备" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,10,0,4"
+                               FontSize="{DynamicResource FontSizeBody}" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <TextBlock Text="连接项目后点上方「刷新」加载设备，或点「添加 PLC」新建设备"
+                               FontSize="{DynamicResource FontSizeSmall}" Foreground="{DynamicResource TextDisabledBrush}"
+                               HorizontalAlignment="Center" />
+                </StackPanel>
+
                 <Button Grid.Row="2" Content="选择此 PLC" Command="{Binding SelectPlcCmd}"
                         Style="{StaticResource PrimaryButtonStyle}"
                         HorizontalAlignment="Right" Margin="0,14,0,0"

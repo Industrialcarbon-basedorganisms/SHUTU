@@ -86,6 +86,7 @@
                         <!-- 设置按钮（远程仓库、初始化 Git 等低频操作收进这里） -->
                         <Button Command="{Binding SetRemoteCmd}"
                                 Style="{StaticResource CompactButtonStyle}" Margin="0,0,0,0"
+                                AutomationProperties.Name="Git 设置"
                                 ToolTip="Git 设置（初始化仓库 / 远程地址）">
                             <md:PackIcon Kind="Cog" Width="14" Height="14" />
                         </Button>

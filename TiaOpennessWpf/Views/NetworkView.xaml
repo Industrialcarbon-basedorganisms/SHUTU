@@ -72,14 +72,12 @@
             </StackPanel>
         </StackPanel>
 
-        <!-- 操作区：垂直滚动，按分组以卡片形式排列 -->
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" MaxHeight="340" Margin="0,0,0,16">
-            <ItemsControl ItemsSource="{Binding Operations}">
-                <ItemsControl.GroupStyle>
-                    <StaticResource ResourceKey="OpGroupStyle" />
-                </ItemsControl.GroupStyle>
-            </ItemsControl>
-        </ScrollViewer>
+        <!-- 操作区：不限高，统一由 BaseDialog 外层滚动，避免双滚动条 -->
+        <ItemsControl Grid.Row="1" ItemsSource="{Binding Operations}" Margin="0,0,0,16">
+            <ItemsControl.GroupStyle>
+                <StaticResource ResourceKey="OpGroupStyle" />
+            </ItemsControl.GroupStyle>
+        </ItemsControl>
 
         <!-- 结果区 -->
         <Border Grid.Row="2" Style="{StaticResource AccentCardStyle}">
@@ -93,7 +91,7 @@
                     <TextBlock Text="查询结果" Style="{StaticResource SectionHeaderStyle}" Margin="0" VerticalAlignment="Center" />
                 </StackPanel>
                 <TextBox Grid.Row="1" Text="{Binding ResultText}" Style="{StaticResource CodeBoxStyle}"
-                         IsReadOnly="True" Padding="14"
+                         IsReadOnly="True" Padding="14" MinHeight="160" MaxHeight="320"
                          VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
                          FontFamily="{DynamicResource CodeFontFamily}" FontSize="{DynamicResource FontSizeBody}" />
             </Grid>
