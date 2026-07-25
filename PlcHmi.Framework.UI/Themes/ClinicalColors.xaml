@@ -33,6 +33,9 @@
     <SolidColorBrush x:Key="AccentHoverBrush" Color="#013C9A" />
     <SolidColorBrush x:Key="AccentBrushSubtle" Color="#0358D2" Opacity="0.10" />
     <SolidColorBrush x:Key="AccentBrushSubtleLight" Color="#007BEB" Opacity="0.06" />
+    <!-- 填充按钮专用：底色不随深色提亮，始终深蓝底 + 白字 -->
+    <SolidColorBrush x:Key="AccentFillBrush" Color="#0358D2" />
+    <SolidColorBrush x:Key="AccentFillForegroundBrush" Color="#FFFFFF" />
 
     <!-- ===== 状态语义色（柔化） ===== -->
     <Color x:Key="StatusGoodColor">#81C784</Color>

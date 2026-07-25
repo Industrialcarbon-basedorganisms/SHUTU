@@ -13,6 +13,7 @@
     MinWidth="1024"
     MinHeight="640"
     Background="{DynamicResource ApplicationBackgroundBrush}"
+    Foreground="{DynamicResource TextPrimaryBrush}"
     FontFamily="{DynamicResource AppFontFamily}"
     Icon="/TiaOpennessWpf;component/Assets/app.ico"
     ResizeMode="CanResize"
@@ -201,11 +202,13 @@
                         Cursor="Hand"
                         ToolTip="切换浅色/深色主题"
                         WindowChrome.IsHitTestVisibleInChrome="True">
+                        <!-- 按钮挂本地 Style 会顶掉隐式前景，必须显式设前景，否则深色下图标回落为黑色 -->
                         <md:PackIcon
                             x:Name="ThemeGlyph"
                             HorizontalAlignment="Center"
                             VerticalAlignment="Center"
                             Width="14" Height="14"
+                            Foreground="{DynamicResource TextPrimaryBrush}"
                             Kind="WeatherNight" />
                         <Button.Style>
                             <Style TargetType="Button">
@@ -398,7 +401,7 @@
                                                         Margin="20,14,0,4"
                                                         FontSize="{DynamicResource FontSizeCaption}"
                                                         FontWeight="SemiBold"
-                                                        Foreground="{DynamicResource TextDisabledBrush}"
+                                                        Foreground="{DynamicResource TextSecondaryBrush}"
                                                         Text="{Binding Name}"
                                                         TextOptions.TextFormattingMode="Ideal" />
                                                     <ItemsPresenter />

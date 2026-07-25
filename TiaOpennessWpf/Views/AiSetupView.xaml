@@ -70,16 +70,17 @@
             <!-- ============ 左：客户端列表 ============ -->
             <Border Grid.Column="0" Style="{StaticResource CardStyle}" Padding="0">
                 <DockPanel>
-                    <TextBlock DockPanel.Dock="Top" Text="选择 AI 客户端" Style="{StaticResource SectionHeaderStyle}" Margin="18,16,18,10" />
+                    <TextBlock DockPanel.Dock="Top" Text="选择 AI 客户端" Style="{StaticResource SectionHeaderStyle}" Margin="16,14,16,10" />
                     <ListBox x:Name="ClientList" ItemsSource="{Binding Clients}" SelectedItem="{Binding SelectedClient}"
-                             Background="Transparent" BorderThickness="0" Padding="6,0,6,12"
+                             Background="Transparent" BorderThickness="0" Padding="0,0,0,12"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                              ScrollViewer.VerticalScrollBarVisibility="Auto">
                         <ListBox.ItemContainerStyle>
                             <Style TargetType="ListBoxItem">
                                 <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                                 <Setter Property="Padding" Value="0" />
-                                <Setter Property="Margin" Value="0,0,0,6" />
+                                <!-- MD 模板不尊重 ListBox Padding，左右留白改由条目 Margin 提供，避免选中高亮贴卡片边缘 -->
+                                <Setter Property="Margin" Value="8,0,8,6" />
                                 <Setter Property="Template">
                                     <Setter.Value>
                                         <ControlTemplate TargetType="ListBoxItem">
@@ -122,10 +123,19 @@
 
             <!-- ============ 右：配置详情 ============ -->
             <Border Grid.Column="2" Style="{StaticResource CardStyle}" Padding="0">
-                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="24,20">
-                    <DockPanel LastChildFill="True">
+                <!-- 弹性布局：配置内容（JSON 框）吸收剩余高度，配置位置与按钮自然落在卡片底部，
+                     内容长短变化都不会在卡片内留出成片死空白 -->
+                <Grid Margin="22,20,22,22">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
                     <!-- 顶部：客户端名 + 描述 -->
-                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,16">
+                    <StackPanel Grid.Row="0" Margin="0,0,0,16">
                         <TextBlock Text="{Binding SelectedClient.Name}" FontSize="20" FontWeight="Bold"
                                    Foreground="{DynamicResource TextPrimaryBrush}" />
                         <TextBlock Text="{Binding SelectedClient.Description}" FontSize="{DynamicResource FontSizeBody}"
@@ -133,7 +143,7 @@
                     </StackPanel>
 
                     <!-- 传输方式选择器（仅当客户端支持多种传输时显示） -->
-                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,16"
+                    <StackPanel Grid.Row="1" Margin="0,0,0,16"
                                 Visibility="{Binding HasMultipleTransports, Converter={StaticResource BoolToVisibleCollapsed}}">
                         <TextBlock Text="传输方式" FontWeight="SemiBold" FontSize="{DynamicResource FontSizeSmall}"
                                    Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,6" />
@@ -156,7 +166,7 @@
                     </StackPanel>
 
                     <!-- MCP 不可用警告 -->
-                    <Border DockPanel.Dock="Top" Background="{DynamicResource AccentBrushSubtle}" CornerRadius="6"
+                    <Border Grid.Row="2" Background="{DynamicResource AccentBrushSubtle}" CornerRadius="6"
                             Padding="14,10" Margin="0,0,0,16"
                             Visibility="{Binding IsMcpAvailable, Converter={StaticResource InverseBoolToCollapsed}}">
                         <TextBlock Text="{Binding McpUnavailableHint}"
@@ -164,29 +174,15 @@
                                    TextWrapping="Wrap" LineHeight="20" />
                     </Border>
 
-                    <!-- 操作按钮区 -->
-                    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,16,0,0">
-                        <Button Style="{StaticResource PrimaryButtonStyle}" Content="复制配置" Margin="0,0,12,0"
-                                Command="{Binding CopyConfigCmd}" ToolTip="把配置 JSON 复制到剪贴板" />
-                        <Button Style="{StaticResource SecondaryButtonStyle}" Content="打开配置目录"
-                                Command="{Binding OpenConfigDirCmd}" Margin="0,0,12,0"
-                                Visibility="{Binding CanOpenConfigDir, Converter={StaticResource BoolToVisibleCollapsed}}"
-                                ToolTip="打开该 AI 客户端的配置文件所在目录" />
-                    </StackPanel>
-
-                    <!-- 配置位置说明 -->
-                    <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
-                        <TextBlock Text="配置位置" FontWeight="SemiBold" FontSize="{DynamicResource FontSizeSmall}"
-                                   Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,4" />
-                        <TextBlock Text="{Binding LocationHintText}" FontSize="{DynamicResource FontSizeSmall}"
-                                   Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" LineHeight="20" />
-                    </StackPanel>
-
-                    <!-- 配置内容（JSON 或 URL） -->
-                    <StackPanel Margin="0,0,0,16">
+                    <!-- 配置内容（JSON 或 URL）：弹性行，JSON 框填满剩余高度，内容超长时框内自己滚动 -->
+                    <Grid Grid.Row="3" Margin="0,0,0,16">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
                         <TextBlock Text="配置内容" FontWeight="SemiBold" FontSize="{DynamicResource FontSizeSmall}"
                                    Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,6" />
-                        <Border Background="{DynamicResource InputBackgroundBrush}" CornerRadius="6" Padding="14,12"
+                        <Border Grid.Row="1" Background="{DynamicResource InputBackgroundBrush}" CornerRadius="6" Padding="14,12"
                                 BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="1">
                             <TextBox Text="{Binding ConfigText, Mode=OneWay}" IsReadOnly="True"
                                      FontFamily="{DynamicResource CodeFontFamily}"
@@ -194,11 +190,29 @@
                                      Foreground="{DynamicResource TextPrimaryBrush}"
                                      Background="Transparent" BorderThickness="0"
                                      TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
-                                     MinHeight="120" MaxHeight="280" />
+                                     VerticalContentAlignment="Top"
+                                     MinHeight="120" />
                         </Border>
+                    </Grid>
+
+                    <!-- 配置位置说明 -->
+                    <StackPanel Grid.Row="4" Margin="0,0,0,16">
+                        <TextBlock Text="配置位置" FontWeight="SemiBold" FontSize="{DynamicResource FontSizeSmall}"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,4" />
+                        <TextBlock Text="{Binding LocationHintText}" FontSize="{DynamicResource FontSizeSmall}"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" LineHeight="20" />
                     </StackPanel>
-                </DockPanel>
-                </ScrollViewer>
+
+                    <!-- 操作按钮区 -->
+                    <StackPanel Grid.Row="5" Orientation="Horizontal">
+                        <Button Style="{StaticResource PrimaryButtonStyle}" Content="复制配置" Margin="0,0,12,0"
+                                Command="{Binding CopyConfigCmd}" ToolTip="把配置 JSON 复制到剪贴板" />
+                        <Button Style="{StaticResource SecondaryButtonStyle}" Content="打开配置目录"
+                                Command="{Binding OpenConfigDirCmd}" Margin="0,0,12,0"
+                                Visibility="{Binding CanOpenConfigDir, Converter={StaticResource BoolToVisibleCollapsed}}"
+                                ToolTip="打开该 AI 客户端的配置文件所在目录" />
+                    </StackPanel>
+                </Grid>
             </Border>
         </Grid>
 

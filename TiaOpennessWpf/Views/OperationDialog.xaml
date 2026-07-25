@@ -10,6 +10,7 @@
         Width="560" SizeToContent="Height" ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner" WindowStyle="None"
         FontFamily="{DynamicResource AppFontFamily}"
+        Foreground="{DynamicResource TextPrimaryBrush}"
         Background="{DynamicResource ApplicationBackgroundBrush}"
         d:DataContext="{d:DesignInstance vm:OperationDialogViewModel}">
     <WindowChrome.WindowChrome>

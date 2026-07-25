@@ -8,6 +8,7 @@
         ResizeMode="CanResize"
         WindowStartupLocation="CenterOwner" WindowStyle="None"
         FontFamily="{DynamicResource AppFontFamily}"
+        Foreground="{DynamicResource TextPrimaryBrush}"
         Background="{DynamicResource ApplicationBackgroundBrush}">
     <Window.Resources>
         <!-- 树节点模板：文件夹节点 vs 叶子节点 -->

@@ -8,6 +8,7 @@
         ResizeMode="CanResize"
         WindowStartupLocation="CenterOwner" WindowStyle="None"
         FontFamily="{DynamicResource AppFontFamily}"
+        Foreground="{DynamicResource TextPrimaryBrush}"
         Background="{DynamicResource ApplicationBackgroundBrush}">
     <WindowChrome.WindowChrome>
         <WindowChrome CaptionHeight="42" GlassFrameThickness="0" ResizeBorderThickness="6" UseAeroCaptionButtons="False" />

@@ -4,29 +4,37 @@
     <!--
         生物医药冷淡风色板（Dark）。
         与 ClinicalColors.xaml key 完全一致，仅色值不同。
-        ThemeManager 在运行时用此字典替换浅色版。
+        ThemeManager 在运行时用此字典替换浅色版；
+        表面/文本类桥接键运行时另由 SyncBridgeKeysWithMd 从 MD 主题对象同步，
+        本文件中对应色值与 MD 5.x Dark 官方色板对齐，仅作设计时/回退参考。
     -->
 
-    <!-- ===== 桥接键 ===== -->
-    <SolidColorBrush x:Key="ApplicationBackgroundBrush" Color="#161621" />
-    <SolidColorBrush x:Key="CardBackgroundBrush" Color="#1E1E2E" />
-    <SolidColorBrush x:Key="CardBackgroundBrushPointerOver" Color="#2A2A3C" />
-    <SolidColorBrush x:Key="SidebarBackgroundBrush" Color="#1A1A28" />
+    <!-- ===== 覆盖 MD 默认字体（与浅色版一致，整字典替换后此 key 不能缺失） ===== -->
+    <FontFamily x:Key="MaterialDesignFont">Segoe UI, Microsoft YaHei, PingFang SC, sans-serif</FontFamily>
 
-    <!-- 文本 -->
-    <SolidColorBrush x:Key="TextPrimaryBrush" Color="#ECEFF1" />
-    <SolidColorBrush x:Key="TextSecondaryBrush" Color="#90A4AE" />
-    <SolidColorBrush x:Key="TextDisabledBrush" Color="#546E7A" />
+    <!-- ===== 桥接键（MD Dark：背景 #323232 / 卡片 #454545 / 工具栏 #212121） ===== -->
+    <SolidColorBrush x:Key="ApplicationBackgroundBrush" Color="#323232" />
+    <SolidColorBrush x:Key="CardBackgroundBrush" Color="#454545" />
+    <SolidColorBrush x:Key="CardBackgroundBrushPointerOver" Color="#545454" />
+    <SolidColorBrush x:Key="SidebarBackgroundBrush" Color="#212121" />
 
-    <!-- 分隔线/边框 -->
-    <SolidColorBrush x:Key="StrokeBrush" Color="#37474F" />
-    <SolidColorBrush x:Key="StrokeStrongBrush" Color="#455A64" />
+    <!-- 文本（MD Dark：白色透明度阶梯 90%/70%/50%） -->
+    <SolidColorBrush x:Key="TextPrimaryBrush" Color="#E5FFFFFF" />
+    <SolidColorBrush x:Key="TextSecondaryBrush" Color="#B2FFFFFF" />
+    <SolidColorBrush x:Key="TextDisabledBrush" Color="#7FFFFFFF" />
+
+    <!-- 分隔线/边框（MD Dark：白色 10%/20% 叠加） -->
+    <SolidColorBrush x:Key="StrokeBrush" Color="#19FFFFFF" />
+    <SolidColorBrush x:Key="StrokeStrongBrush" Color="#33FFFFFF" />
 
     <!-- 强调色（深色模式提亮，电光蓝） -->
     <SolidColorBrush x:Key="AccentBrush" Color="#007BEB" />
     <SolidColorBrush x:Key="AccentHoverBrush" Color="#00DBFC" />
     <SolidColorBrush x:Key="AccentBrushSubtle" Color="#007BEB" Opacity="0.18" />
     <SolidColorBrush x:Key="AccentBrushSubtleLight" Color="#007BEB" Opacity="0.08" />
+    <!-- 填充按钮专用：保持中深蓝底 + 白字（不跟随 ColorAdjustment 提亮，避免亮蓝底配黑字） -->
+    <SolidColorBrush x:Key="AccentFillBrush" Color="#1565D8" />
+    <SolidColorBrush x:Key="AccentFillForegroundBrush" Color="#FFFFFF" />
 
     <!-- ===== 状态语义色 ===== -->
     <Color x:Key="StatusGoodColor">#81C784</Color>
@@ -54,16 +62,16 @@
     <!-- ===== 导航栏选中态 ===== -->
     <SolidColorBrush x:Key="NavSelectedBrush" Color="#007BEB" Opacity="0.14" />
 
-    <!-- ===== 输入框/表头/交替行 ===== -->
-    <SolidColorBrush x:Key="InputBackgroundBrush" Color="#232336" />
-    <SolidColorBrush x:Key="InputFocusBackgroundBrush" Color="#1E1E2E" />
-    <SolidColorBrush x:Key="DataGridHeaderBackgroundBrush" Color="#232336" />
-    <SolidColorBrush x:Key="DataGridAltRowBackgroundBrush" Color="#1C1C2C" />
-    <SolidColorBrush x:Key="SecondarySurfaceBrush" Color="#232336" />
+    <!-- ===== 输入框/表头/交替行（MD Dark：白色 5%/10% 叠加） ===== -->
+    <SolidColorBrush x:Key="InputBackgroundBrush" Color="#19FFFFFF" />
+    <SolidColorBrush x:Key="InputFocusBackgroundBrush" Color="#19FFFFFF" />
+    <SolidColorBrush x:Key="DataGridHeaderBackgroundBrush" Color="#19FFFFFF" />
+    <SolidColorBrush x:Key="DataGridAltRowBackgroundBrush" Color="#0CFFFFFF" />
+    <SolidColorBrush x:Key="SecondarySurfaceBrush" Color="#0CFFFFFF" />
 
     <!-- ===== 标题栏 ===== -->
-    <SolidColorBrush x:Key="CaptionBarBackgroundBrush" Color="#1A1A28" />
-    <SolidColorBrush x:Key="CaptionButtonHoverBackgroundBrush" Color="#37474F" />
+    <SolidColorBrush x:Key="CaptionBarBackgroundBrush" Color="#212121" />
+    <SolidColorBrush x:Key="CaptionButtonHoverBackgroundBrush" Color="#373737" />
     <SolidColorBrush x:Key="CaptionCloseHoverBrush" Color="#E81123" />
 
     <!-- ===== 状态背景色 ===== -->
@@ -91,7 +99,7 @@
         <GradientStop Color="#007BEB" Offset="0" />
         <GradientStop Color="#00DBFC" Offset="1" />
     </LinearGradientBrush>
-    <SolidColorBrush x:Key="RowHoverBrush" Color="#007BEB" Opacity="0.08" />
+    <SolidColorBrush x:Key="RowHoverBrush" Color="#19FFFFFF" />
 
     <!-- ===== 遮罩 / 强调色表面文字 ===== -->
     <SolidColorBrush x:Key="ScrimBrush" Color="#60000000" />

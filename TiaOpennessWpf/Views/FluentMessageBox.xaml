@@ -5,6 +5,7 @@
         Title="消息" Width="460" SizeToContent="Height" ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner" WindowStyle="None"
         FontFamily="{DynamicResource AppFontFamily}"
+        Foreground="{DynamicResource TextPrimaryBrush}"
         Background="{DynamicResource ApplicationBackgroundBrush}"
         ShowInTaskbar="False">
     <WindowChrome.WindowChrome>

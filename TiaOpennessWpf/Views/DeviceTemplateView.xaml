@@ -134,9 +134,12 @@
                                   BorderBrush="{DynamicResource StrokeStrongBrush}"
                                   ToolTip="留空则不连接子网（可在「网络」页手动连接）">
                             <ComboBox.Resources>
+                                <!-- 无 BasedOn 会顶掉 MD 主题样式，深色下文字变黑；补上前景/光标色 -->
                                 <Style TargetType="TextBox">
                                     <Setter Property="BorderThickness" Value="0" />
                                     <Setter Property="Background" Value="Transparent" />
+                                    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+                                    <Setter Property="CaretBrush" Value="{DynamicResource TextPrimaryBrush}" />
                                 </Style>
                             </ComboBox.Resources>
                         </ComboBox>
@@ -162,9 +165,12 @@
                           Margin="0,0,8,0" VerticalContentAlignment="Center" Height="32"
                           BorderBrush="{DynamicResource StrokeStrongBrush}" ToolTip="选择已保存的模板">
                     <ComboBox.Resources>
+                        <!-- 同上：补上前景/光标色，避免深色下黑字 -->
                         <Style TargetType="TextBox">
                             <Setter Property="BorderThickness" Value="0" />
                             <Setter Property="Background" Value="Transparent" />
+                            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+                            <Setter Property="CaretBrush" Value="{DynamicResource TextPrimaryBrush}" />
                         </Style>
                     </ComboBox.Resources>
                 </ComboBox>

@@ -16,11 +16,15 @@ public partial class MainWindow : Window
         // 标题拼接版本号，便于用户在标题栏直接看到当前版本。
         var ver = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
         Title = "枢途 v" + (ver?.ToString(3) ?? "1.0.1");
+        // 主题图标跟随当前模式（覆盖冷启动恢复与设置页切换场景）
+        ThemeManager.ThemeChanged += UpdateThemeGlyph;
+        UpdateThemeGlyph(ThemeManager.IsDarkMode);
     }
 
     // 窗口关闭时 Dispose 主 VM（退订事件、停日志等），避免悬空事件回调。
     protected override void OnClosed(EventArgs e)
     {
+        ThemeManager.ThemeChanged -= UpdateThemeGlyph;
         if (DataContext is IDisposable disposable)
         {
             try { disposable.Dispose(); } catch { /* 关闭时忽略清理异常 */ }
@@ -31,7 +35,12 @@ public partial class MainWindow : Window
     private void ThemeToggle_Click(object sender, RoutedEventArgs e)
     {
         ThemeManager.Toggle(Application.Current);
-        ThemeGlyph.Kind = ThemeGlyph.Kind == PackIconKind.WeatherNight ? PackIconKind.WeatherSunny : PackIconKind.WeatherNight;
+    }
+
+    // 图标表示“点击后切换到的模式”：浅色显示月亮，深色显示太阳
+    private void UpdateThemeGlyph(bool dark)
+    {
+        ThemeGlyph.Kind = dark ? PackIconKind.WeatherSunny : PackIconKind.WeatherNight;
     }
 
     // 自定义标题栏的窗口控制按钮
