@@ -68,6 +68,10 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 ; 安装到 Program Files 需管理员
 PrivilegesRequired=admin
+; 升级时自动关闭占用文件的进程（Restart Manager 检测锁），避免“无法替换文件”错误。
+; force = 不弹“关闭应用”确认框，直接关闭（安装包已在 PrepareToInstall 提前处理）。
+CloseApplications=force
+RestartApplications=no
 
 [Languages]
 Name: "chinesesimplified"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"
@@ -96,6 +100,32 @@ Type: filesandordirs; Name: "{localappdata}\TiaOpennessWpf"
 Type: filesandordirs; Name: "{localappdata}\TiaOpennessMcp"
 
 [Code]
+// ============================================================================
+// 升级清理：安装前确保主程序与 MCP 服务器进程已退出，释放文件锁。
+// 解决“软件更新时无法替换文件”问题：TiaOpennessWpf.exe 或 TiaOpennessMcp.exe
+// 仍在运行导致安装包无法覆写。
+// ============================================================================
+
+procedure KillProcess(Name: string);
+var
+  ResultCode: Integer;
+begin
+  // taskkill /F /IM 强制结束指定名称的所有进程（找不到时 ResultCode≠0，无害）。
+  Exec('taskkill', '/F /IM ' + Name, '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  Result := '';
+  NeedsRestart := False;
+  // 先关闭 MCP 服务器（子进程，锁住 Server\ 目录下文件）
+  KillProcess('TiaOpennessMcp.exe');
+  // 再关闭主程序（锁住主 exe 及运行时 DLL）
+  KillProcess('TiaOpennessWpf.exe');
+  // 给进程退出的缓冲时间（单文件 exe 释放可能有延迟）
+  Sleep(800);
+end;
+
 // ============================================================================
 // 前置依赖检查：本软件依赖本机已安装 TIA Portal（V18 或更高版本）及其 Openness API。
 // 缺少时博途自动化功能不可用，故安装前提示用户，允许继续或终止安装。

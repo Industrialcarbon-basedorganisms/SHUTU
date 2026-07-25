@@ -516,28 +516,28 @@ public sealed class MainViewModel : ViewModelBase
         IsMcpRunning = _client.IsStarted;
     }
 
-    /// <summary>确保旧 MCP 启动的 TIA Portal 进程已退出，避免新版本 MCP 启动时卡住。
-    /// 优先等待优雅退出（最多 8 秒），超时后强制结束残留进程。版本切换时调用。</summary>
+    /// <summary>等待旧 MCP 经 _portal.Dispose() 触发的 TIA Portal 实例退出（版本切换时调用）。
+    /// 只等不杀：检测实例数减少即可认定我们管理的那个已退出；超时后不强制 Kill，
+    /// 避免误关用户手动打开的其它版本项目（多实例并存时用户的项目不应被我们干预）。</summary>
     private static void EnsureOldTiaPortalExited()
     {
         try
         {
+            // 快照重启前运行中的 TIA Portal 实例数。
+            int initialCount = Process.GetProcessesByName("Siemens.Automation.Portal").Length;
+            if (initialCount == 0) return;
+
             var sw = Stopwatch.StartNew();
-            // 先等待最多 8 秒，让 _portal.Dispose() 触发的 TIA Portal 优雅退出完成
-            while (sw.ElapsedMilliseconds < 8000)
+            while (sw.ElapsedMilliseconds < 10_000)
             {
-                if (Process.GetProcessesByName("Siemens.Automation.Portal").Length == 0)
+                var currentCount = Process.GetProcessesByName("Siemens.Automation.Portal").Length;
+                // 实例数减少 → 说明我们管理的那个实例已退出，可以安全启动新 MCP。
+                if (currentCount < initialCount || currentCount == 0)
                     return;
                 Thread.Sleep(500);
             }
-            // 超时后仍有残留——强制结束。这些进程是由 MCP 经 Openness 启动的后台实例，
-            // 不予区分手动打开的实例（版本切换是明确操作，关闭旧实例是预期行为）。
-            foreach (var proc in Process.GetProcessesByName("Siemens.Automation.Portal"))
-            {
-                try { proc.Kill(entireProcessTree: true); proc.WaitForExit(5000); }
-                catch { /* 进程可能已自行退出 */ }
-                finally { try { proc.Dispose(); } catch { } }
-            }
+            // 超时后实例数未减少 → 残留实例可能全为用户手动打开的；不强制 Kill，
+            // 避免误关用户的项目。新 MCP 启动 new TiaPortal() 仍能创建独立实例。
         }
         catch { /* 尽力而为，失败不阻断后续启动 */ }
     }
