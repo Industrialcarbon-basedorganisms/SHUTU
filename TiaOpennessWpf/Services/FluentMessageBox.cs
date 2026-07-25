@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Media;
+using MaterialDesignThemes.Wpf;
 using TiaOpennessWpf.Services;
 
 namespace TiaOpennessWpf.Views;
@@ -46,12 +47,12 @@ public sealed partial class FluentMessageBox : Window
         box.WindowStartupLocation = WindowStartupLocation.CenterOwner;
         box.TitleText.Text = title ?? DefaultTitle(severity);
         box.MessageText.Text = message;
-        box.IconGlyph.Text = severity switch
+        box.IconGlyph.Kind = severity switch
         {
-            NotifySeverity.Success => "\uE73E",
-            NotifySeverity.Warning => "\uE7BA",
-            NotifySeverity.Error => "\uEA39",
-            _ => "\uE946",
+            NotifySeverity.Success => PackIconKind.CheckCircle,
+            NotifySeverity.Warning => PackIconKind.Alert,
+            NotifySeverity.Error => PackIconKind.CloseCircle,
+            _ => PackIconKind.Information,
         };
         box.IconGlyph.Foreground = severity switch
         {

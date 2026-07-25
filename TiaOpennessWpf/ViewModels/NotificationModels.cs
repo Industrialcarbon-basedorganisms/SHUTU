@@ -1,4 +1,5 @@
 using System.Windows.Input;
+using MaterialDesignThemes.Wpf;
 using TiaOpennessWpf.Services;
 
 namespace TiaOpennessWpf.ViewModels;
@@ -16,13 +17,13 @@ public sealed class ToastItem : ViewModelBase
     public string Message { get; init; } = string.Empty;
     public DateTime Timestamp { get; init; } = DateTime.Now;
 
-    /// <summary>Severity 对应的 Segoe Fluent Icons 字形码点。</summary>
-    public string Glyph => Severity switch
+    /// <summary>Severity 对应的 MD PackIcon 矢量图标。</summary>
+    public PackIconKind IconKind => Severity switch
     {
-        NotifySeverity.Success => "\uE73E",   // 勾
-        NotifySeverity.Warning => "\uE7BA",   // 感叹号三角
-        NotifySeverity.Error => "\uEA39",     // 红叉圆
-        _ => "\uE946",                         // 信息 i
+        NotifySeverity.Success => PackIconKind.CheckCircle,   // 勾
+        NotifySeverity.Warning => PackIconKind.Alert,         // 感叹号三角
+        NotifySeverity.Error => PackIconKind.CloseCircle,     // 叉圆
+        _ => PackIconKind.Information,                        // 信息 i
     };
 
     /// <summary>是否正在关闭（驱动淡出动画）。</summary>

@@ -1,0 +1,117 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+    <!--
+        生物医药冷淡风色板（Light）。
+        MD 基础主题（BlueGrey / Teal）由 BundledTheme 管理。
+        本文件仅定义：
+        1. 桥接键（保持 View XAML 中 DynamicResource 引用不断裂）
+        2. MD 未覆盖的领域语义色（阀门/管道/连接状态/状态语义色及其背景/前景变体）
+        3. 字号阶梯
+    -->
+
+    <!-- ===== 覆盖 MD 默认字体（Roboto 不含 CJK，改用系统 CJK 字体） ===== -->
+    <FontFamily x:Key="MaterialDesignFont">Segoe UI, Microsoft YaHei, PingFang SC, sans-serif</FontFamily>
+
+    <!-- ===== 桥接键：映射到 MD 内置 Brush ===== -->
+    <SolidColorBrush x:Key="ApplicationBackgroundBrush" Color="#F5F7F9" />
+    <SolidColorBrush x:Key="CardBackgroundBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="CardBackgroundBrushPointerOver" Color="#F0F4F7" />
+    <SolidColorBrush x:Key="SidebarBackgroundBrush" Color="#FAFBFC" />
+
+    <!-- 文本 -->
+    <SolidColorBrush x:Key="TextPrimaryBrush" Color="#263238" />
+    <SolidColorBrush x:Key="TextSecondaryBrush" Color="#78909C" />
+    <SolidColorBrush x:Key="TextDisabledBrush" Color="#B0BEC5" />
+
+    <!-- 分隔线/边框 -->
+    <SolidColorBrush x:Key="StrokeBrush" Color="#ECEFF1" />
+    <SolidColorBrush x:Key="StrokeStrongBrush" Color="#CFD8DC" />
+
+    <!-- 强调色（宝石蓝 ~ 电光青渐变，活力冷调） -->
+    <SolidColorBrush x:Key="AccentBrush" Color="#0358D2" />
+    <SolidColorBrush x:Key="AccentHoverBrush" Color="#013C9A" />
+    <SolidColorBrush x:Key="AccentBrushSubtle" Color="#0358D2" Opacity="0.10" />
+    <SolidColorBrush x:Key="AccentBrushSubtleLight" Color="#007BEB" Opacity="0.06" />
+
+    <!-- ===== 状态语义色（柔化） ===== -->
+    <Color x:Key="StatusGoodColor">#81C784</Color>
+    <SolidColorBrush x:Key="StatusGoodBrush" Color="{StaticResource StatusGoodColor}" />
+
+    <Color x:Key="StatusBadColor">#E57373</Color>
+    <SolidColorBrush x:Key="StatusBadBrush" Color="{StaticResource StatusBadColor}" />
+
+    <Color x:Key="StatusWaitingColor">#FFB74D</Color>
+    <SolidColorBrush x:Key="StatusWaitingBrush" Color="{StaticResource StatusWaitingColor}" />
+
+    <!-- ===== 阀门状态色 ===== -->
+    <SolidColorBrush x:Key="ValveOpenBrush" Color="{StaticResource StatusGoodColor}" />
+    <SolidColorBrush x:Key="ValveCloseBrush" Color="{StaticResource StatusBadColor}" />
+    <SolidColorBrush x:Key="ValveShieldBrush" Color="{StaticResource StatusWaitingColor}" />
+
+    <!-- ===== 管道物料色 ===== -->
+    <SolidColorBrush x:Key="PipeSolidBrush" Color="#00DBFC" />
+    <SolidColorBrush x:Key="PipeGasBrush" Color="#B0BEC5" />
+
+    <!-- ===== 连接状态 ===== -->
+    <SolidColorBrush x:Key="OnlineBrush" Color="#81C784" />
+    <SolidColorBrush x:Key="OfflineBrush" Color="#E57373" />
+
+    <!-- ===== 导航栏选中态 ===== -->
+    <SolidColorBrush x:Key="NavSelectedBrush" Color="#0358D2" Opacity="0.09" />
+
+    <!-- ===== 输入框/表头/交替行 ===== -->
+    <SolidColorBrush x:Key="InputBackgroundBrush" Color="#EEFBFA" />
+    <SolidColorBrush x:Key="InputFocusBackgroundBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="DataGridHeaderBackgroundBrush" Color="#F5F7F9" />
+    <SolidColorBrush x:Key="DataGridAltRowBackgroundBrush" Color="#FAFBFC" />
+    <SolidColorBrush x:Key="SecondarySurfaceBrush" Color="#F5F7F9" />
+
+    <!-- ===== 标题栏 ===== -->
+    <SolidColorBrush x:Key="CaptionBarBackgroundBrush" Color="#FAFBFC" />
+    <SolidColorBrush x:Key="CaptionButtonHoverBackgroundBrush" Color="#ECEFF1" />
+    <SolidColorBrush x:Key="CaptionCloseHoverBrush" Color="#E81123" />
+
+    <!-- ===== 状态背景色（半透明浅底，用于徽章/单元格） ===== -->
+    <SolidColorBrush x:Key="StatusGoodBackgroundBrush" Color="#E8F5E9" />
+    <SolidColorBrush x:Key="StatusGoodForegroundBrush" Color="#2E7D32" />
+    <SolidColorBrush x:Key="StatusBadBackgroundBrush" Color="#FFEBEE" />
+    <SolidColorBrush x:Key="StatusBadForegroundBrush" Color="#C62828" />
+    <SolidColorBrush x:Key="StatusWaitingBackgroundBrush" Color="#FFF3E0" />
+    <SolidColorBrush x:Key="StatusWaitingForegroundBrush" Color="#E65100" />
+
+    <!-- ===== 危险/删除操作色 ===== -->
+    <SolidColorBrush x:Key="DangerBrush" Color="#E57373" />
+    <SolidColorBrush x:Key="DangerHoverBrush" Color="#EF5350" />
+    <SolidColorBrush x:Key="DangerBrushSubtle" Color="#E57373" Opacity="0.08" />
+
+    <!-- ===== 信息色 ===== -->
+    <SolidColorBrush x:Key="InfoBrush" Color="#007BEB" />
+    <SolidColorBrush x:Key="InfoBrushSubtle" Color="#007BEB" Opacity="0.08" />
+
+    <!-- ===== 增强样式所需令牌 ===== -->
+    <SolidColorBrush x:Key="FocusRingBrush" Color="#0358D2" Opacity="0.35" />
+    <SolidColorBrush x:Key="ButtonPressedBrush" Color="#013C9A" />
+    <Color x:Key="CardShadowColor">#1A0358D2</Color>
+    <LinearGradientBrush x:Key="AccentGradientBrush" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#0358D2" Offset="0" />
+        <GradientStop Color="#007BEB" Offset="1" />
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="RowHoverBrush" Color="#0358D2" Opacity="0.05" />
+
+    <!-- ===== 遮罩 / 强调色表面文字 ===== -->
+    <SolidColorBrush x:Key="ScrimBrush" Color="#60000000" />
+    <SolidColorBrush x:Key="TextOnAccentBrush" Color="#FFFFFFFF" />
+
+    <!-- ===== 字号阶梯（10 档语义） ===== -->
+    <sys:Double x:Key="FontSizeMicro">9</sys:Double>
+    <sys:Double x:Key="FontSizeCaption">11</sys:Double>
+    <sys:Double x:Key="FontSizeSmall">12</sys:Double>
+    <sys:Double x:Key="FontSizeBody">13</sys:Double>
+    <sys:Double x:Key="FontSizeMedium">14</sys:Double>
+    <sys:Double x:Key="FontSizeSection">15</sys:Double>
+    <sys:Double x:Key="FontSizeLarge">18</sys:Double>
+    <sys:Double x:Key="FontSizeTitle">20</sys:Double>
+    <sys:Double x:Key="FontSizePageIcon">26</sys:Double>
+    <sys:Double x:Key="FontSizeStat">30</sys:Double>
+</ResourceDictionary>

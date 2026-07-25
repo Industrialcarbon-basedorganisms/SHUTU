@@ -1,6 +1,7 @@
 ﻿<UserControl x:Class="TiaOpennessWpf.Views.TagEditorView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:controls="clr-namespace:TiaOpennessWpf.Controls"
@@ -16,7 +17,7 @@
         <!-- 工具栏（页头由 TagManagementView 统一提供） -->
         <Border Grid.Row="0" Style="{StaticResource AccentCardStyle}" Padding="16,12" Margin="0,0,0,16">
             <StackPanel>
-                <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
                     <Button Content="导入 XML" Command="{Binding ImportCmd}"
                             Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0"
                             ToolTip="从 XML 文件导入变量到表格" />
@@ -76,7 +77,7 @@
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
                 <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,8">
-                    <TextBlock Text="&#xE736;" Style="{StaticResource CardSectionIconStyle}" />
+                    <md:PackIcon Kind="TagOutline" Style="{StaticResource SectionPackIconStyle}" />
                     <TextBlock Style="{StaticResource SectionHeaderStyle}" Margin="0" VerticalAlignment="Center">
                         <Run Text="变量表:" /><Run Text="{Binding TableName, Mode=OneWay}" FontWeight="SemiBold" />
                     </TextBlock>

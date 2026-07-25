@@ -1,6 +1,7 @@
 ﻿<UserControl x:Class="TiaOpennessWpf.Views.VersionControlView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:controls="clr-namespace:TiaOpennessWpf.Controls"
@@ -15,7 +16,7 @@
         </Grid.RowDefinitions>
 
         <!-- 页头 + 步骤引导 + 工具栏 -->
-        <StackPanel Grid.Row="0" Margin="0,0,0,20">
+        <StackPanel Grid.Row="0" Margin="0,0,0,16">
             <DockPanel LastChildFill="True" Margin="0,0,0,16">
                 <!-- 步骤引导：本页是离线工具的"数据源"，其他页面都依赖这里建的快照 -->
                 <controls:HelpButton DockPanel.Dock="Right" VerticalAlignment="Center" Margin="0,0,0,0">
@@ -28,8 +29,7 @@
                     </controls:HelpButton.Steps>
                 </controls:HelpButton>
                 <Border Style="{StaticResource PageIconBorderStyle}">
-                    <TextBlock Text="&#xE8B7;" Style="{StaticResource FluentIconTextStyle}"
-                               FontSize="{DynamicResource FontSizePageIcon}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    <md:PackIcon Kind="Folder" Style="{StaticResource PagePackIconStyle}" HorizontalAlignment="Center" VerticalAlignment="Center"
                                Foreground="{DynamicResource AccentBrush}" />
                 </Border>
                 <StackPanel VerticalAlignment="Center">
@@ -87,10 +87,11 @@
                                 Style="{StaticResource CompactButtonStyle}" Margin="0,0,8,0"
                                 ToolTip="从远程仓库拉取最新提交" />
                         <!-- 设置按钮（远程仓库、初始化 Git 等低频操作收进这里） -->
-                        <Button Content="&#xE713;" FontFamily="{StaticResource FluentIconFont}" FontSize="{DynamicResource FontSizeMedium}"
-                                Command="{Binding SetRemoteCmd}"
+                        <Button Command="{Binding SetRemoteCmd}"
                                 Style="{StaticResource CompactButtonStyle}" Margin="0,0,0,0"
-                                ToolTip="Git 设置（初始化仓库 / 远程地址）" />
+                                ToolTip="Git 设置（初始化仓库 / 远程地址）">
+                            <md:PackIcon Kind="Cog" Width="14" Height="14" />
+                        </Button>
                     </WrapPanel>
                 </DockPanel>
             </Border>
@@ -121,8 +122,8 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
-                        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,10">
-                            <TextBlock Text="&#xE8B7;" Style="{StaticResource CardSectionIconStyle}" />
+                        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,12">
+                            <md:PackIcon Kind="Folder" Style="{StaticResource SectionPackIconStyle}" />
                             <TextBlock Text="快照历史" Style="{StaticResource SectionHeaderStyle}" Margin="0" VerticalAlignment="Center" />
                             <Button Content="对比上一版" Command="{Binding QuickCompareCmd}"
                                     Style="{StaticResource CompactButtonStyle}" Margin="12,0,0,0"
@@ -196,7 +197,7 @@
                             <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
                         <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,8">
-                            <TextBlock Text="&#xE74E;" Style="{StaticResource CardSectionIconStyle}" />
+                            <md:PackIcon Kind="ContentSave" Style="{StaticResource SectionPackIconStyle}" />
                             <TextBlock Text="整包备份（完整恢复点）" Style="{StaticResource SectionHeaderStyle}" Margin="0" VerticalAlignment="Center" />
                         </StackPanel>
                         <Grid Grid.Row="1">
@@ -246,7 +247,7 @@
                             <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
                         <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,8">
-                            <TextBlock Text="&#xE8A1;" Style="{StaticResource CardSectionIconStyle}" />
+                            <md:PackIcon Kind="FileCompare" Style="{StaticResource SectionPackIconStyle}" />
                             <TextBlock Text="提交历史" Style="{StaticResource SectionHeaderStyle}" Margin="0" VerticalAlignment="Center" />
                         </StackPanel>
                         <Grid Grid.Row="1">
@@ -256,24 +257,28 @@
                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                             <ListBox.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Margin="0,0,0,4" Padding="10,6" CornerRadius="4"
+                                    <Border Margin="0,0,0,4" Padding="10,8" CornerRadius="6"
                                             Background="{DynamicResource CardBackgroundBrush}"
                                             BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="1">
                                         <DockPanel>
-                                            <Button DockPanel.Dock="Right" Content="详情" FontSize="{DynamicResource FontSizeCaption}" Padding="10,2"
+                                            <Button DockPanel.Dock="Right" Content="详情" FontSize="{DynamicResource FontSizeCaption}" Padding="10,4"
                                                     Command="{Binding DataContext.ViewCommitDetailCmd, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                     CommandParameter="{Binding}"
                                                     Style="{StaticResource CompactButtonStyle}" Margin="8,0,0,0"
                                                     VerticalAlignment="Top"
                                                     ToolTip="查看本次提交的完整信息与变更文件" />
                                             <StackPanel>
-                                                <TextBlock FontSize="{DynamicResource FontSizeSmall}" FontWeight="SemiBold"
-                                                           Text="{Binding ShortSha}"
-                                                           Foreground="{DynamicResource AccentBrush}" />
-                                                <TextBlock FontSize="{DynamicResource FontSizeCaption}" Text="{Binding Message}" TextWrapping="Wrap"
-                                                           Margin="0,2,0,0" />
-                                                <TextBlock FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource TextSecondaryBrush}"
-                                                           Text="{Binding Date}" Margin="0,1,0,0" />
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Border Background="{DynamicResource AccentBrushSubtle}" CornerRadius="4" Padding="6,2" Margin="0,0,8,0">
+                                                        <TextBlock FontSize="{DynamicResource FontSizeCaption}" FontWeight="Bold"
+                                                                   FontFamily="Cascadia Code, Consolas" Text="{Binding ShortSha}"
+                                                                   Foreground="{DynamicResource AccentBrush}" />
+                                                    </Border>
+                                                    <TextBlock FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource TextSecondaryBrush}"
+                                                               VerticalAlignment="Center" Text="{Binding Date}" />
+                                                </StackPanel>
+                                                <TextBlock FontSize="{DynamicResource FontSizeSmall}" Text="{Binding Message}" TextWrapping="Wrap"
+                                                           Margin="0,4,0,0" />
                                             </StackPanel>
                                         </DockPanel>
                                     </Border>
@@ -304,7 +309,7 @@
 
                     <!-- 差异操作栏 -->
                     <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,8">
-                        <TextBlock Text="&#xE7C3;" Style="{StaticResource CardSectionIconStyle}" />
+                        <md:PackIcon Kind="FileOutline" Style="{StaticResource SectionPackIconStyle}" />
                         <TextBlock Text="版本差异" Style="{StaticResource SectionHeaderStyle}" Margin="0" VerticalAlignment="Center" />
                         <Button Content="比较选中快照" Command="{Binding CompareCmd}"
                                 Style="{StaticResource PrimaryButtonStyle}" Margin="16,0,0,0"
@@ -471,7 +476,7 @@
                 </TextBlock>
 
                 <!-- 左侧：操作反馈 -->
-                <TextBlock Text="&#xE9F9;" FontFamily="{StaticResource FluentIconFont}" FontSize="{DynamicResource FontSizeMedium}"
+                <md:PackIcon Kind="HammerWrench" Width="14" Height="14"
                            VerticalAlignment="Center" Margin="0,0,8,0"
                            Foreground="{DynamicResource AccentBrush}" />
                 <TextBlock Text="{Binding StatusText}" FontSize="{DynamicResource FontSizeSmall}" TextWrapping="Wrap"

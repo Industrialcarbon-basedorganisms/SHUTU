@@ -1,6 +1,7 @@
 ﻿<UserControl x:Class="TiaOpennessWpf.Views.UdtView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:controls="clr-namespace:TiaOpennessWpf.Controls"
@@ -9,7 +10,7 @@
              xmlns:prism="http://prismlibrary.com/"
              mc:Ignorable="d" d:DesignHeight="720" d:DesignWidth="1100"
              prism:ViewModelLocator.AutoWireViewModel="True">
-    <Grid Margin="28,24">
+    <Grid Margin="32,28">
 
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -26,8 +27,7 @@
                 </controls:HelpButton.Steps>
             </controls:HelpButton>
             <Border Style="{StaticResource PageIconBorderStyle}">
-                <TextBlock Text="&#xE943;" Style="{StaticResource FluentIconTextStyle}"
-                           FontSize="{DynamicResource FontSizePageIcon}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                <md:PackIcon Kind="CodeTags" Style="{StaticResource PagePackIconStyle}" HorizontalAlignment="Center" VerticalAlignment="Center"
                            Foreground="{DynamicResource AccentBrush}" />
             </Border>
             <StackPanel VerticalAlignment="Center">
@@ -61,15 +61,40 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" Orientation="Horizontal">
-                            <TextBlock Text="&#xE8FD;" FontFamily="{StaticResource FluentIconFont}" FontSize="{DynamicResource FontSizeMedium}"
+                            <md:PackIcon Kind="FormatListBulleted" Width="14" Height="14"
                                        VerticalAlignment="Center" Margin="0,0,8,0"
                                        Foreground="{DynamicResource AccentBrush}" />
                             <TextBlock Text="UDT 列表" FontWeight="SemiBold" FontSize="{DynamicResource FontSizeBody}" VerticalAlignment="Center" />
                         </StackPanel>
-                        <Button Grid.Column="1" Content="&#xE72C;" FontFamily="{StaticResource FluentIconFont}"
-                                FontSize="{DynamicResource FontSizeBody}" Padding="6,4" Cursor="Hand"
+                        <Button Grid.Column="1" Padding="6,4" Cursor="Hand"
                                 Command="{Binding ListCmd}" ToolTip="刷新列表"
-                                Style="{StaticResource IconButtonStyle}" />
+                                Style="{StaticResource IconButtonStyle}">
+                            <md:PackIcon Kind="Refresh" Width="14" Height="14" RenderTransformOrigin="0.5,0.5">
+                                <md:PackIcon.RenderTransform>
+                                    <RotateTransform />
+                                </md:PackIcon.RenderTransform>
+                                <md:PackIcon.Style>
+                                    <!-- 忙碌时图标旋转，给用户“正在刷新”的反馈 -->
+                                    <Style TargetType="md:PackIcon">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsBusy}" Value="True">
+                                                <DataTrigger.EnterActions>
+                                                    <BeginStoryboard x:Name="RefreshSpin">
+                                                        <Storyboard>
+                                                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)"
+                                                                             From="0" To="360" Duration="0:0:0.9" RepeatBehavior="Forever" />
+                                                        </Storyboard>
+                                                    </BeginStoryboard>
+                                                </DataTrigger.EnterActions>
+                                                <DataTrigger.ExitActions>
+                                                    <StopStoryboard BeginStoryboardName="RefreshSpin" />
+                                                </DataTrigger.ExitActions>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </md:PackIcon.Style>
+                            </md:PackIcon>
+                        </Button>
                     </Grid>
 
                     <!-- 新建按钮 -->
@@ -130,8 +155,8 @@
                                                 </Style>
                                             </Button.Style>
                                             <DockPanel>
-                                                <TextBlock Text="&#xE943;" FontFamily="{StaticResource FluentIconFont}"
-                                                           FontSize="{DynamicResource FontSizeBody}" VerticalAlignment="Center" Margin="0,0,8,0"
+                                                <md:PackIcon Kind="CodeTags"
+                                                           Width="13" Height="13" VerticalAlignment="Center" Margin="0,0,8,0"
                                                            Foreground="{DynamicResource AccentBrush}" DockPanel.Dock="Left" />
                                                 <TextBlock Text="{Binding}" VerticalAlignment="Center" FontSize="{DynamicResource FontSizeBody}" />
                                             </DockPanel>
@@ -140,22 +165,59 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
 
-                            <!-- 空态提示 -->
-                            <TextBlock Text="暂无 UDT&#x0a;点刷新或新建"
-                                       Foreground="{DynamicResource TextSecondaryBrush}" FontSize="{DynamicResource FontSizeCaption}"
-                                       HorizontalAlignment="Center" VerticalAlignment="Top" IsHitTestVisible="False"
-                                       TextAlignment="Center" Margin="0,40,0,0">
-                                <TextBlock.Style>
-                                    <Style TargetType="TextBlock">
+                            <!-- 空态：未连接 TIA 项目 → 引导去连接 -->
+                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Top" Margin="12,36,12,0">
+                                <StackPanel.Style>
+                                    <Style TargetType="StackPanel">
                                         <Setter Property="Visibility" Value="Collapsed" />
                                         <Style.Triggers>
-                                            <DataTrigger Binding="{Binding Udts.Count}" Value="0">
+                                            <MultiDataTrigger>
+                                                <MultiDataTrigger.Conditions>
+                                                    <Condition Binding="{Binding Udts.Count}" Value="0" />
+                                                    <Condition Binding="{Binding Main.IsConnected}" Value="False" />
+                                                </MultiDataTrigger.Conditions>
                                                 <Setter Property="Visibility" Value="Visible" />
-                                            </DataTrigger>
+                                            </MultiDataTrigger>
                                         </Style.Triggers>
                                     </Style>
-                                </TextBlock.Style>
-                            </TextBlock>
+                                </StackPanel.Style>
+                                <md:PackIcon Kind="LanDisconnect" Width="32" Height="32" HorizontalAlignment="Center"
+                                           Foreground="{DynamicResource TextDisabledBrush}" />
+                                <TextBlock Text="未连接 TIA 项目" FontWeight="SemiBold" TextAlignment="Center" Margin="0,10,0,4"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" FontSize="{DynamicResource FontSizeBody}" />
+                                <TextBlock Text="打开或附加项目后即可加载 UDT" TextAlignment="Center"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" FontSize="{DynamicResource FontSizeCaption}" />
+                                <Button Content="去连接" Command="{Binding Main.OpenOpDialogCmd}" CommandParameter="ConnectionView"
+                                        Style="{StaticResource CompactButtonStyle}" HorizontalAlignment="Center" Margin="0,10,0,0"
+                                        ToolTip="打开「连接 / 项目」对话框" />
+                            </StackPanel>
+
+                            <!-- 空态：已连接但无数据 → 引导刷新或新建 -->
+                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Top" Margin="12,36,12,0">
+                                <StackPanel.Style>
+                                    <Style TargetType="StackPanel">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <MultiDataTrigger>
+                                                <MultiDataTrigger.Conditions>
+                                                    <Condition Binding="{Binding Udts.Count}" Value="0" />
+                                                    <Condition Binding="{Binding Main.IsConnected}" Value="True" />
+                                                </MultiDataTrigger.Conditions>
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </MultiDataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </StackPanel.Style>
+                                <md:PackIcon Kind="DatabaseOffOutline" Width="32" Height="32" HorizontalAlignment="Center"
+                                           Foreground="{DynamicResource TextDisabledBrush}" />
+                                <TextBlock Text="暂无 UDT" FontWeight="SemiBold" TextAlignment="Center" Margin="0,10,0,4"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" FontSize="{DynamicResource FontSizeBody}" />
+                                <TextBlock Text="点右上角刷新，或新建一个 UDT" TextAlignment="Center"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" FontSize="{DynamicResource FontSizeCaption}" />
+                                <Button Content="+ 新建 UDT" Command="{Binding NewCmd}"
+                                        Style="{StaticResource CompactButtonStyle}" HorizontalAlignment="Center" Margin="0,10,0,0"
+                                        ToolTip="清空编辑区，开始创建一个全新的 UDT" />
+                            </StackPanel>
                     </Grid>
                 </Grid>
             </Border>
@@ -180,7 +242,7 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" Orientation="Horizontal">
-                            <TextBlock Text="&#xE710;" Style="{StaticResource CardSectionIconStyle}" />
+                            <md:PackIcon Kind="Plus" Style="{StaticResource SectionPackIconStyle}" />
                             <TextBlock Text="{Binding EditorHeader}" Style="{StaticResource SectionHeaderStyle}" Margin="0" VerticalAlignment="Center" />
                         </StackPanel>
                         <Button Grid.Column="1" Content="删除" Command="{Binding DeleteSelectedCmd}"
@@ -213,7 +275,7 @@
 
                             <!-- 成员表格标题 -->
                             <StackPanel Orientation="Horizontal" Margin="0,4,0,6">
-                                <TextBlock Text="&#xE736;" Style="{StaticResource CardSectionIconStyle}" />
+                                <md:PackIcon Kind="TagOutline" Style="{StaticResource SectionPackIconStyle}" />
                                 <TextBlock Text="成员列表" FontWeight="SemiBold" FontSize="{DynamicResource FontSizeBody}" VerticalAlignment="Center" />
                                 <TextBlock Text="（每行一个成员，自动生成 SCL）"
                                            FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource TextSecondaryBrush}"
@@ -229,7 +291,7 @@
                                       CellStyle="{StaticResource FluentDataGridCellStyle}"
                                       ColumnHeaderStyle="{StaticResource FluentDataGridColumnHeaderStyle}"
                                       RowStyle="{StaticResource FluentDataGridRowStyle}"
-                                      RowHeight="38" ColumnHeaderHeight="36"
+                                      RowHeight="40" ColumnHeaderHeight="36"
                                       FontSize="{DynamicResource FontSizeBody}" SelectionMode="Single"
                                       MinHeight="100">
                                 <DataGrid.Columns>
@@ -271,7 +333,7 @@
 
                             <!-- SCL 预览 -->
                             <StackPanel Orientation="Horizontal" Margin="0,8,0,6">
-                                <TextBlock Text="&#xE943;" Style="{StaticResource CardSectionIconStyle}" />
+                                <md:PackIcon Kind="CodeTags" Style="{StaticResource SectionPackIconStyle}" />
                                 <TextBlock Text="SCL 源码预览" FontWeight="SemiBold" FontSize="{DynamicResource FontSizeBody}" VerticalAlignment="Center" />
                                 <TextBlock Text="（自动生成）"
                                            FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource TextSecondaryBrush}"
@@ -310,5 +372,10 @@
             </Border>
 
         </Grid>
+
+        <!-- 顶部细进度条：忙碌时提示“正在加载” -->
+        <ProgressBar Grid.Row="1" Height="3" IsIndeterminate="True"
+                     VerticalAlignment="Top" Panel.ZIndex="9" Margin="2,0"
+                     Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibleCollapsed}}" />
     </Grid>
 </UserControl>

@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Windows;
 using System.Windows.Data;
+using MaterialDesignThemes.Wpf;
 using Prism.Regions;
 using TiaOpennessWpf.Services;
 using TiaOpennessWpf.Views;
@@ -90,29 +91,28 @@ public sealed class MainViewModel : ViewModelBase
         OpenOpDialogCmd = new RelayCommand<string>(OpenOpDialog);
         ClearAlarmCmd = new RelayCommand(ClearAlarm);
 
-        const string menu = "/TiaOpennessWpf;component/Assets/Images/menus/";
-        // Glyph = Segoe Fluent Icons 码点（Win11 自带，Win10 缺失时回退 IconSource PNG）。
+        // IconKind = MD PackIcon 矢量图标（内嵌路径数据，不依赖系统字体）。
 
         // ── 程序开发（变量 / 数据类型 / 块 / 代码生成）──
-        _navItems.Add(new NavItem { Title = "变量表", View = "TagManagementView", IconSource = menu + "tag.png", Glyph = "\uE736", Group = "程序开发" });
-        _navItems.Add(new NavItem { Title = "PLC 数据类型", View = "UdtView", IconSource = menu + "code1.png", Glyph = "\uE943", Group = "程序开发" });
-        _navItems.Add(new NavItem { Title = "程序块管理", View = "BlocksView", IconSource = menu + "code.png", Glyph = "\uE950", Group = "程序开发" });
-        _navItems.Add(new NavItem { Title = "程序生成", View = "GeneratorView", IconSource = menu + "build.png", Glyph = "\uE70F", Group = "程序开发" });
+        _navItems.Add(new NavItem { Title = "变量表", View = "TagManagementView", IconKind = PackIconKind.TagOutline, Group = "程序开发" });
+        _navItems.Add(new NavItem { Title = "PLC 数据类型", View = "UdtView", IconKind = PackIconKind.CodeTags, Group = "程序开发" });
+        _navItems.Add(new NavItem { Title = "程序块管理", View = "BlocksView", IconKind = PackIconKind.CubeOutline, Group = "程序开发" });
+        _navItems.Add(new NavItem { Title = "程序生成", View = "GeneratorView", IconKind = PackIconKind.AutoFix, Group = "程序开发" });
 
         // ── 项目与设备（版本控制 / 模板 / 跨项目同步）──
-        _navItems.Add(new NavItem { Title = "版本控制", View = "VersionControlView", IconSource = menu + "app.png", Glyph = "\uE8B7", Group = "项目与设备" });
-        _navItems.Add(new NavItem { Title = "设备模板", View = "DeviceTemplateView", IconSource = menu + "link.png", Glyph = "\uE950", Group = "项目与设备" });
-        _navItems.Add(new NavItem { Title = "跨项目同步", View = "ProjectSyncView", IconSource = menu + "app.png", Glyph = "\uE8DE", Group = "项目与设备" });
+        _navItems.Add(new NavItem { Title = "版本控制", View = "VersionControlView", IconKind = PackIconKind.SourceBranch, Group = "项目与设备" });
+        _navItems.Add(new NavItem { Title = "设备模板", View = "DeviceTemplateView", IconKind = PackIconKind.CubeOutline, Group = "项目与设备" });
+        _navItems.Add(new NavItem { Title = "跨项目同步", View = "ProjectSyncView", IconKind = PackIconKind.SwapHorizontal, Group = "项目与设备" });
 
         // ── 审计与文档（质量 / 导出）──
-        _navItems.Add(new NavItem { Title = "项目审计", View = "AuditView", IconSource = menu + "code.png", Glyph = "\uE7B3", Group = "审计与文档" });
-        _navItems.Add(new NavItem { Title = "文档导出", View = "DocExportView", IconSource = menu + "code1.png", Glyph = "\uE8E5", Group = "审计与文档" });
+        _navItems.Add(new NavItem { Title = "项目审计", View = "AuditView", IconKind = PackIconKind.EyeOutline, Group = "审计与文档" });
+        _navItems.Add(new NavItem { Title = "文档导出", View = "DocExportView", IconKind = PackIconKind.FileExportOutline, Group = "审计与文档" });
 
         // ── 系统 ──
-        _navItems.Add(new NavItem { Title = "设置", View = "SettingsView", IconSource = menu + "setting.png", Glyph = "\uE713", Group = "系统" });
-        _navItems.Add(new NavItem { Title = "AI 客户端配置", View = "AiSetupView", IconSource = menu + "link.png", Glyph = "\uE774", Group = "系统" });
-        _navItems.Add(new NavItem { Title = "运行日志", View = "LogView", IconSource = menu + "log.png", Glyph = "\uE7BC", Group = "系统" });
-        _navItems.Add(new NavItem { Title = "关于", View = "AboutView", IconSource = menu + "app.png", Glyph = "\uE946", Group = "系统" });
+        _navItems.Add(new NavItem { Title = "设置", View = "SettingsView", IconKind = PackIconKind.Cog, Group = "系统" });
+        _navItems.Add(new NavItem { Title = "AI 客户端配置", View = "AiSetupView", IconKind = PackIconKind.Web, Group = "系统" });
+        _navItems.Add(new NavItem { Title = "运行日志", View = "LogView", IconKind = PackIconKind.FileDocumentOutline, Group = "系统" });
+        _navItems.Add(new NavItem { Title = "关于", View = "AboutView", IconKind = PackIconKind.InformationOutline, Group = "系统" });
 
         // 高级功能（工艺对象 / HMI 管理 / 库与主副本 / 协作与集成）已合并为 AdvancedHubView 卡片入口。
         // 以下二级页面已改为父页面内的按钮呼出（BaseDialog 承载），不再注册为导航条目。

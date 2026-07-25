@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using MaterialDesignThemes.Wpf;
 using TiaOpennessWpf.Views;
 
 namespace TiaOpennessWpf.ViewModels;
@@ -25,7 +26,7 @@ public sealed class AdvancedHubViewModel : ViewModelBase
 
         Cards.Add(new HubCard
         {
-            Glyph = "\uE7F4",
+            IconKind = PackIconKind.MonitorDashboard,
             Title = "HMI 管理 (WinCC)",
             Description = "列出/导出 HMI 画面，创建空白画面与文件夹，管理 HMI 变量",
             ViewType = typeof(HmiView),
@@ -34,7 +35,7 @@ public sealed class AdvancedHubViewModel : ViewModelBase
         });
         Cards.Add(new HubCard
         {
-            Glyph = "\uE8B7",
+            IconKind = PackIconKind.Bookshelf,
             Title = "库 / 主副本",
             Description = "打开全局库，复用其中标准化的块与类型",
             ViewType = typeof(LibraryView),
@@ -43,7 +44,7 @@ public sealed class AdvancedHubViewModel : ViewModelBase
         });
         Cards.Add(new HubCard
         {
-            Glyph = "\uE776",
+            IconKind = PackIconKind.AccountMultiple,
             Title = "协作与集成",
             Description = "项目归档/元数据、UMAC 用户权限、OPC UA、版本控制、多用户、SiVArc",
             ViewType = typeof(CollaborationView),
@@ -52,7 +53,7 @@ public sealed class AdvancedHubViewModel : ViewModelBase
         });
         Cards.Add(new HubCard
         {
-            Glyph = "\uE8DE",
+            IconKind = PackIconKind.SwapHorizontal,
             Title = "导入导出中心",
             Description = "CAx/AML、块/UDT/变量表、HMI 数据、报警、OPC UA XML、SimaticML 的导入导出",
             ViewType = typeof(ImportExportView),
@@ -73,7 +74,7 @@ public sealed class AdvancedHubViewModel : ViewModelBase
 /// <summary>高级功能卡片数据模型。</summary>
 public sealed class HubCard
 {
-    public string Glyph { get; init; } = "";
+    public PackIconKind IconKind { get; init; } = PackIconKind.CircleOutline;
     public string Title { get; init; } = "";
     public string Description { get; init; } = "";
     public Type ViewType { get; init; } = null!;

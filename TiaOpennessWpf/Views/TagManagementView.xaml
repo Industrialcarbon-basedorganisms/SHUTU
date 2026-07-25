@@ -1,6 +1,7 @@
 ﻿<UserControl x:Class="TiaOpennessWpf.Views.TagManagementView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:views="clr-namespace:TiaOpennessWpf.Views"
@@ -21,12 +22,9 @@
                     <ControlTemplate TargetType="RadioButton">
                         <Border x:Name="pill" CornerRadius="7" Background="Transparent" BorderThickness="0">
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                <TextBlock x:Name="icon" Text="{TemplateBinding Tag}"
-                                           FontFamily="{DynamicResource FluentIconFont}"
-                                           FontSize="{DynamicResource FontSizeSection}" Margin="0,0,7,0" VerticalAlignment="Center"
-                                           Foreground="{TemplateBinding Foreground}"
-                                           TextOptions.TextRenderingMode="ClearType"
-                                           SnapsToDevicePixels="True" />
+                                <md:PackIcon x:Name="icon" Kind="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
+                                           Width="15" Height="15" Margin="0,0,7,0" VerticalAlignment="Center"
+                                           Foreground="{TemplateBinding Foreground}" />
                                 <ContentPresenter VerticalAlignment="Center"
                                                   TextElement.Foreground="{TemplateBinding Foreground}" />
                             </StackPanel>
@@ -47,7 +45,7 @@
         </Style>
     </UserControl.Resources>
 
-    <Grid Margin="28,18,28,18">
+    <Grid Margin="32,28">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -55,7 +53,7 @@
         </Grid.RowDefinitions>
 
         <!-- 统一页头：固定不随切换变化 -->
-        <DockPanel Grid.Row="0" LastChildFill="True" Margin="0,0,0,12">
+        <DockPanel Grid.Row="0" LastChildFill="True" Margin="0,0,0,16">
             <controls:HelpButton DockPanel.Dock="Right" VerticalAlignment="Center">
                 <controls:HelpButton.Steps>
                     <controls:GuideStep Number="1" Text="顶部切换「在线编辑 / 离线导入」选择工作流" />
@@ -64,8 +62,7 @@
                 </controls:HelpButton.Steps>
             </controls:HelpButton>
             <Border Style="{StaticResource PageIconBorderStyle}">
-                <TextBlock Text="&#xE736;" Style="{StaticResource FluentIconTextStyle}"
-                           FontSize="{DynamicResource FontSizePageIcon}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                <md:PackIcon Kind="TagOutline" Style="{StaticResource PagePackIconStyle}" HorizontalAlignment="Center" VerticalAlignment="Center"
                            Foreground="{DynamicResource AccentBrush}" />
             </Border>
             <StackPanel VerticalAlignment="Center">
@@ -87,11 +84,11 @@
                     </Grid.ColumnDefinitions>
                     <RadioButton x:Name="OnlineTab" Grid.Column="0" GroupName="TagMode"
                                  IsChecked="True" Height="30" Style="{StaticResource SegmentedTabStyle}"
-                                 Tag="&#xE704;" Content="在线编辑"
+                                 Tag="LanConnect" Content="在线编辑"
                                  ToolTip="连接 TIA 后在线读取/修改变量表与常量（需 MCP 连接）" />
                     <RadioButton x:Name="OfflineTab" Grid.Column="1" GroupName="TagMode"
                                  Height="30" Style="{StaticResource SegmentedTabStyle}"
-                                 Tag="&#xE8B5;" Content="离线导入"
+                                 Tag="Import" Content="离线导入"
                                  ToolTip="从 XML/CSV/Excel 批量导入编辑，再写入 TIA（离线）" />
                 </Grid>
             </Border>

@@ -2,20 +2,21 @@ using System;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Data;
+using MaterialDesignThemes.Wpf;
 
 namespace TiaOpennessWpf.Converters;
 
 /// <summary>
-/// bool -> 状态符号（✓ / ✗），供环境检测列表显示。
+/// bool -> 状态图标（✓ / ✗），供环境检测列表显示。
 /// </summary>
-[ValueConversion(typeof(bool), typeof(string))]
+[ValueConversion(typeof(bool), typeof(PackIconKind))]
 public sealed class BoolToGlyphConverter : IValueConverter
 {
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
-        if (value == DependencyProperty.UnsetValue) return string.Empty;
+        if (value == DependencyProperty.UnsetValue) return PackIconKind.HelpCircleOutline;
         bool ok = value is bool b && b;
-        return ok ? "\uE73E" : "\uE783"; // Fluent CheckMark / Error 字形
+        return ok ? PackIconKind.CheckCircle : PackIconKind.CloseCircle; // 成功 / 失败
     }
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)

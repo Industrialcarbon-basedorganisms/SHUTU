@@ -1,14 +1,20 @@
 <prism:PrismApplication x:Class="TiaOpennessWpf.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:prism="http://prismlibrary.com/">
+             xmlns:prism="http://prismlibrary.com/"
+             xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes">
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <!-- 统一走 PlcHmi.Framework.UI 库主题：色板（浅色，可由 ThemeManager 运行时切深色）+ 样式。 -->
-                <ResourceDictionary Source="pack://application:,,,/PlcHmi.Framework.UI;component/Themes/SharedColors.xaml" />
+                <!-- 1. MD 色板系统（宝石蓝 + 电光青，活力冷调） -->
+                <materialDesign:BundledTheme BaseTheme="Light" PrimaryColor="Blue" SecondaryColor="Cyan" />
+                <!-- 2. MD3 控件隐式样式（全面接管基础控件外观） -->
+                <ResourceDictionary Source="pack://application:,,,/MaterialDesignThemes.Wpf;component/Themes/MaterialDesign3.Defaults.xaml" />
+                <!-- 3. 自定义色板覆盖层（领域语义色 + 桥接键） -->
+                <ResourceDictionary Source="pack://application:,,,/PlcHmi.Framework.UI;component/Themes/ClinicalColors.xaml" />
+                <!-- 4. 命名样式（基于 MD 上层定制） -->
                 <ResourceDictionary Source="pack://application:,,,/PlcHmi.Framework.UI;component/Themes/SharedStyles.xaml" />
-                <!-- 应用特有补充（库未提供的键）：图标字体、精简滚动条、复选框、代码框、图标按钮、列表框等，最后合并以覆盖同名键。 -->
+                <!-- 5. 应用特有补充（转换器、资源） -->
                 <ResourceDictionary Source="Themes/AppStyles.xaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>

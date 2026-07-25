@@ -1,6 +1,7 @@
 ﻿<UserControl x:Class="TiaOpennessWpf.Views.DocExportView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:controls="clr-namespace:TiaOpennessWpf.Controls"
@@ -59,8 +60,7 @@
                 </controls:HelpButton.Steps>
             </controls:HelpButton>
             <Border Style="{StaticResource PageIconBorderStyle}">
-                <TextBlock Text="&#xE8E5;" Style="{StaticResource FluentIconTextStyle}"
-                           FontSize="{DynamicResource FontSizePageIcon}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                <md:PackIcon Kind="FileExportOutline" Style="{StaticResource PagePackIconStyle}" HorizontalAlignment="Center" VerticalAlignment="Center"
                            Foreground="{DynamicResource AccentBrush}" />
             </Border>
             <StackPanel VerticalAlignment="Center">
@@ -78,8 +78,8 @@
                         Background="{DynamicResource SecondarySurfaceBrush}"
                         Visibility="{Binding ShowMcpHint, Converter={StaticResource BoolToVisibleCollapsed}}">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xE7BA;" Style="{StaticResource FluentIconTextStyle}"
-                                   FontSize="{DynamicResource FontSizeSection}" Foreground="{DynamicResource StatusWaitingBrush}"
+                        <md:PackIcon Kind="Alert"
+                                   Width="15" Height="15" Foreground="{DynamicResource StatusWaitingBrush}"
                                    VerticalAlignment="Center" Margin="0,0,10,0" />
                         <TextBlock Text="未连接 MCP —— 文档导出需先连接 TIA Portal 项目。变量表 / 硬件清单 / 块清单 全部从当前活项目实时导出，以保证交付文档与项目版本一致。请在右下角状态栏启动 MCP 服务并打开项目。"
                                    FontSize="{DynamicResource FontSizeSmall}" VerticalAlignment="Center" TextWrapping="Wrap"
@@ -90,8 +90,8 @@
                 <!-- 数据源 + 格式选择 + 一键导出 -->
                 <Border Style="{StaticResource AccentCardStyle}" Padding="20,16" Margin="0,0,0,16">
                     <StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                            <TextBlock Text="&#xE8DA;" Style="{StaticResource CardSectionIconStyle}" />
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                            <md:PackIcon Kind="FolderOpenOutline" Style="{StaticResource SectionPackIconStyle}" />
                             <TextBlock Text="数据来源与格式" Style="{StaticResource SectionHeaderStyle}" Margin="0" VerticalAlignment="Center" />
                             <TextBlock Text="实时" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource StatusGoodBrush}"
                                        VerticalAlignment="Center" Margin="12,0,0,0" />
@@ -116,8 +116,8 @@
                                     Style="{StaticResource SecondaryButtonStyle}"
                                     ToolTip="重新从当前项目拉取变量表与块清单（连接状态/项目变更后使用）">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <TextBlock Text="&#xE72C;" Style="{StaticResource FluentIconTextStyle}"
-                                               FontSize="{DynamicResource FontSizeMedium}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                    <md:PackIcon Kind="Refresh"
+                                               Width="14" Height="14" VerticalAlignment="Center" Margin="0,0,6,0" />
                                     <TextBlock Text="刷新列表" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
@@ -148,8 +148,8 @@
                 <!-- 变量表导出 -->
                 <Border Style="{StaticResource AccentCardStyle}" Padding="20,16" Margin="0,0,0,16">
                     <StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                            <TextBlock Text="&#xE736;" Style="{StaticResource CardSectionIconStyle}" />
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                            <md:PackIcon Kind="TagOutline" Style="{StaticResource SectionPackIconStyle}" />
                             <TextBlock Text="变量表导出" Style="{StaticResource SectionHeaderStyle}" Margin="0" VerticalAlignment="Center" />
                             <TextBlock Text="实时" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource StatusGoodBrush}"
                                        VerticalAlignment="Center" Margin="12,0,0,0" />
@@ -172,8 +172,8 @@
                 <!-- 硬件清单导出 -->
                 <Border Style="{StaticResource AccentCardStyle}" Padding="20,16" Margin="0,0,0,16">
                     <StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                            <TextBlock Text="&#xE950;" Style="{StaticResource CardSectionIconStyle}" />
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                            <md:PackIcon Kind="CubeOutline" Style="{StaticResource SectionPackIconStyle}" />
                             <TextBlock Text="硬件清单导出（BOM）" Style="{StaticResource SectionHeaderStyle}" Margin="0" VerticalAlignment="Center" />
                             <TextBlock Text="实时" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource StatusGoodBrush}"
                                        VerticalAlignment="Center" Margin="12,0,0,0" />
@@ -189,8 +189,8 @@
                 <!-- 块清单导出 -->
                 <Border Style="{StaticResource AccentCardStyle}" Padding="20,16">
                     <StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                            <TextBlock Text="&#xE734;" Style="{StaticResource CardSectionIconStyle}" />
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                            <md:PackIcon Kind="StarOutline" Style="{StaticResource SectionPackIconStyle}" />
                             <TextBlock Text="块清单导出" Style="{StaticResource SectionHeaderStyle}" Margin="0" VerticalAlignment="Center" />
                             <TextBlock Text="实时" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource StatusGoodBrush}"
                                        VerticalAlignment="Center" Margin="12,0,0,0" />
@@ -214,8 +214,8 @@
                         Background="{DynamicResource SecondarySurfaceBrush}"
                         Visibility="{Binding LastExportInfo, Converter={StaticResource EmptyToCollapsed}}">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xE73E;" Style="{StaticResource FluentIconTextStyle}"
-                                   FontSize="{DynamicResource FontSizeSection}" Foreground="{DynamicResource StatusGoodBrush}"
+                        <md:PackIcon Kind="Check"
+                                   Width="15" Height="15" Foreground="{DynamicResource StatusGoodBrush}"
                                    VerticalAlignment="Center" Margin="0,0,10,0" />
                         <TextBlock Text="{Binding LastExportInfo}" FontSize="{DynamicResource FontSizeSmall}" TextWrapping="Wrap"
                                    VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />

@@ -1,6 +1,8 @@
 using System.IO;
 using System.Text.Json;
 using System.Windows;
+using System.Windows.Media;
+using MaterialDesignThemes.Wpf;
 
 namespace PlcHmi.Framework.UI.Themes;
 
@@ -8,17 +10,14 @@ namespace PlcHmi.Framework.UI.Themes;
 /// 主题管理器：在浅色/深色之间动态切换，并将偏好持久化到本地文件。
 ///
 /// 原理：
-/// - SharedStyles.xaml 中所有颜色引用使用 DynamicResource
-/// - Application.Resources.MergedDictionaries 包含 SharedColors.xaml（色板）和 SharedStyles.xaml（样式）
-/// - 切换时，把 SharedColors.xaml 替换为 SharedColors.Dark.xaml（或反过来）
-/// - DynamicResource 自动跟踪资源变化，所有 UI 元素即时更新
+/// - 使用 MaterialDesignInXAML 的 PaletteHelper 切换 BaseTheme（Light / Dark）
+/// - 同时切换自定义 ClinicalColors 字典（领域语义色/桥接键随深浅变化）
 /// - 主题偏好持久化到 %LOCALAPPDATA%\PostFermentation\{AppName}\theme.json
-///   每个宿主应用（Server/Client）通过 Initialize 时传入不同 appName 实现独立存储。
 /// </summary>
 public static class ThemeManager
 {
-    private const string LightUri = "pack://application:,,,/PlcHmi.Framework.UI;component/Themes/SharedColors.xaml";
-    private const string DarkUri = "pack://application:,,,/PlcHmi.Framework.UI;component/Themes/SharedColors.Dark.xaml";
+    private const string LightUri = "pack://application:,,,/PlcHmi.Framework.UI;component/Themes/ClinicalColors.xaml";
+    private const string DarkUri = "pack://application:,,,/PlcHmi.Framework.UI;component/Themes/ClinicalColors.Dark.xaml";
 
     private static string _appName = "Shared";
     private static string SettingsDir => Path.Combine(
@@ -43,30 +42,17 @@ public static class ThemeManager
     {
         IsDarkMode = dark;
 
-        var uri = new Uri(dark ? DarkUri : LightUri, UriKind.Absolute);
-        var mergedDicts = app.Resources.MergedDictionaries;
-        var newColors = new ResourceDictionary { Source = uri };
+        // 1. 切换 MD 基础主题
+        var helper = new PaletteHelper();
+        var theme = helper.GetTheme();
+        theme.SetBaseTheme(dark ? BaseTheme.Dark : BaseTheme.Light);
+        // 保持自定义冷淡风 Primary/Secondary 色（宝石蓝 #0358D2 / 电光青 #00DBFC）
+        theme.SetPrimaryColor(Color.FromRgb(0x03, 0x58, 0xD2));
+        theme.SetSecondaryColor(Color.FromRgb(0x00, 0xDB, 0xFC));
+        helper.SetTheme(theme);
 
-        // 找到并替换色板字典
-        var replaced = false;
-        for (int i = 0; i < mergedDicts.Count; i++)
-        {
-            var md = mergedDicts[i];
-            if (md.Source != null &&
-                (md.Source.OriginalString.Contains("SharedColors") && !md.Source.OriginalString.Contains("Dark") ||
-                 md.Source.OriginalString.Contains("SharedColors.Dark")))
-            {
-                mergedDicts[i] = newColors;
-                replaced = true;
-                break;
-            }
-        }
-
-        // 如果没找到，添加到最前面
-        if (!replaced)
-        {
-            mergedDicts.Insert(0, newColors);
-        }
+        // 2. 切换领域色板字典
+        SwapClinicalColors(app, dark);
 
         SaveTheme(dark);
         ThemeChanged?.Invoke(dark);
@@ -76,8 +62,6 @@ public static class ThemeManager
     /// 初始化主题：从本地文件加载偏好，失败或不存在时用默认值（浅色）。
     /// 应在 App 启动时（RegisterTypes 中）调用。
     /// </summary>
-    /// <param name="appName">应用标识（如 "Server"、"Client"），用于隔离主题文件存储路径。</param>
-    /// <param name="dark">无已保存偏好时的默认值。</param>
     public static void Initialize(Application app, string appName = "Shared", bool dark = false)
     {
         _appName = appName;
@@ -85,9 +69,30 @@ public static class ThemeManager
         ApplyTheme(app, saved ?? dark);
     }
 
+    // ===== 领域色板切换 =====
+
+    private static void SwapClinicalColors(Application app, bool dark)
+    {
+        var uri = new Uri(dark ? DarkUri : LightUri, UriKind.Absolute);
+        var mergedDicts = app.Resources.MergedDictionaries;
+        var newColors = new ResourceDictionary { Source = uri };
+
+        // 找到并替换 ClinicalColors 字典
+        for (int i = 0; i < mergedDicts.Count; i++)
+        {
+            var md = mergedDicts[i];
+            if (md.Source != null && md.Source.OriginalString.Contains("ClinicalColors"))
+            {
+                mergedDicts[i] = newColors;
+                return;
+            }
+        }
+        // 如果没找到，插入到 MD 字典之后
+        mergedDicts.Add(newColors);
+    }
+
     // ===== 持久化 =====
 
-    /// <summary>保存主题偏好到 %LOCALAPPDATA%\PostFermentation\{AppName}\theme.json。</summary>
     private static void SaveTheme(bool dark)
     {
         try
@@ -96,13 +101,9 @@ public static class ThemeManager
             var json = JsonSerializer.Serialize(new { dark });
             File.WriteAllText(SettingsFile, json);
         }
-        catch
-        {
-            // 持久化失败不影响运行时切换
-        }
+        catch { }
     }
 
-    /// <summary>从本地文件加载主题偏好。返回 null 表示文件不存在或读取失败。</summary>
     private static bool? LoadTheme()
     {
         try

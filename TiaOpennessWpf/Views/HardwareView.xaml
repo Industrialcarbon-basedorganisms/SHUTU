@@ -1,6 +1,7 @@
 ﻿<UserControl x:Class="TiaOpennessWpf.Views.HardwareView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:vm="clr-namespace:TiaOpennessWpf.ViewModels"
@@ -14,22 +15,20 @@
                                   ItemsSource="{Binding Children}">
             <StackPanel Orientation="Horizontal">
                 <!-- 文件夹/叶子图标 -->
-                <TextBlock VerticalAlignment="Center" Margin="0,0,6,0">
-                    <TextBlock.Style>
-                        <Style TargetType="TextBlock">
-                            <Setter Property="Text" Value="&#xE8B7;" />
-                            <Setter Property="FontFamily" Value="{StaticResource FluentIconFont}" />
-                            <Setter Property="FontSize" Value="{DynamicResource FontSizeMedium}" />
+                <md:PackIcon VerticalAlignment="Center" Margin="0,0,6,0" Width="14" Height="14">
+                    <md:PackIcon.Style>
+                        <Style TargetType="md:PackIcon">
+                            <Setter Property="Kind" Value="Folder" />
                             <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding IsLeaf}" Value="True">
-                                    <Setter Property="Text" Value="&#xE9D9;" />
+                                    <Setter Property="Kind" Value="Radar" />
                                     <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
-                    </TextBlock.Style>
-                </TextBlock>
+                    </md:PackIcon.Style>
+                </md:PackIcon>
                 <!-- 节点名称 -->
                 <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
                 <!-- 叶子节点显示订货号 -->
@@ -68,8 +67,7 @@
                 </controls:HelpButton.Steps>
             </controls:HelpButton>
             <Border Style="{StaticResource PageIconBorderStyle}">
-                <TextBlock Text="&#xEC26;" Style="{StaticResource FluentIconTextStyle}"
-                           FontSize="{DynamicResource FontSizePageIcon}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                <md:PackIcon Kind="Chip" Style="{StaticResource PagePackIconStyle}" HorizontalAlignment="Center" VerticalAlignment="Center"
                            Foreground="{DynamicResource AccentBrush}" />
             </Border>
             <StackPanel VerticalAlignment="Center">
@@ -94,7 +92,7 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" Orientation="Horizontal">
-                        <TextBlock Text="&#xE968;" Style="{StaticResource CardSectionIconStyle}" />
+                        <md:PackIcon Kind="Devices" Style="{StaticResource SectionPackIconStyle}" />
                         <TextBlock Text="设备列表" Style="{StaticResource SectionHeaderStyle}" Margin="0" VerticalAlignment="Center" />
                     </StackPanel>
                     <WrapPanel Grid.Column="1" Orientation="Horizontal">
@@ -133,8 +131,8 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
-                <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,10">
-                    <TextBlock Text="&#xE7AC;" Style="{StaticResource CardSectionIconStyle}" />
+                <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,12">
+                    <md:PackIcon Kind="ConsoleLine" Style="{StaticResource SectionPackIconStyle}" />
                     <TextBlock Text="执行结果" Style="{StaticResource SectionHeaderStyle}" Margin="0" VerticalAlignment="Center" />
                 </StackPanel>
                 <TextBox Grid.Row="1" Text="{Binding StatusText}" Style="{StaticResource CodeBoxStyle}"

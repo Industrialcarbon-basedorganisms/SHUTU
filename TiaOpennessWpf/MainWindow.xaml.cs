@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
+using MaterialDesignThemes.Wpf;
 using PlcHmi.Framework.UI.Themes;
 using TiaOpennessWpf.ViewModels;
 
@@ -30,7 +31,7 @@ public partial class MainWindow : Window
     private void ThemeToggle_Click(object sender, RoutedEventArgs e)
     {
         ThemeManager.Toggle(Application.Current);
-        ThemeGlyph.Text = ThemeGlyph.Text == "\uE708" ? "\uE793" : "\uE708";
+        ThemeGlyph.Kind = ThemeGlyph.Kind == PackIconKind.WeatherNight ? PackIconKind.WeatherSunny : PackIconKind.WeatherNight;
     }
 
     // 自定义标题栏的窗口控制按钮
@@ -56,7 +57,7 @@ public partial class MainWindow : Window
         {
             winChrome.ResizeBorderThickness = new Thickness(6);
         }
-        RestoreBtn.Content = WindowState == WindowState.Maximized ? "\uE923" : "\uE922";
+        RestoreIcon.Kind = WindowState == WindowState.Maximized ? PackIconKind.WindowRestore : PackIconKind.WindowMaximize;
     }
 
     // ── WM_GETMINMAXINFO：限制最大化窗口为屏幕工作区（排除任务栏） ──

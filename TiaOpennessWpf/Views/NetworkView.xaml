@@ -1,6 +1,7 @@
 ﻿<UserControl x:Class="TiaOpennessWpf.Views.NetworkView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:prism="http://prismlibrary.com/"
@@ -39,7 +40,7 @@
                     ToolTip="{Binding Title}">
                 <StackPanel Margin="4,2,0,2">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xE943;" FontFamily="{StaticResource FluentIconFont}" FontSize="{DynamicResource FontSizeBody}"
+                        <md:PackIcon Kind="CodeTags" Width="13" Height="13"
                                    Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
                         <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="{DynamicResource FontSizeBody}" />
                     </StackPanel>
@@ -61,8 +62,7 @@
         <!-- 页头 -->
         <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,24">
             <Border Style="{StaticResource PageIconBorderStyle}">
-                <TextBlock Text="&#xE704;" Style="{StaticResource FluentIconTextStyle}"
-                           FontSize="{DynamicResource FontSizePageIcon}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                <md:PackIcon Kind="LanConnect" Style="{StaticResource PagePackIconStyle}" HorizontalAlignment="Center" VerticalAlignment="Center"
                            Foreground="{DynamicResource AccentBrush}" />
             </Border>
             <StackPanel VerticalAlignment="Center">
@@ -88,8 +88,8 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
-                <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,10">
-                    <TextBlock Text="&#xE7AC;" Style="{StaticResource CardSectionIconStyle}" />
+                <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,12">
+                    <md:PackIcon Kind="ConsoleLine" Style="{StaticResource SectionPackIconStyle}" />
                     <TextBlock Text="查询结果" Style="{StaticResource SectionHeaderStyle}" Margin="0" VerticalAlignment="Center" />
                 </StackPanel>
                 <TextBox Grid.Row="1" Text="{Binding ResultText}" Style="{StaticResource CodeBoxStyle}"

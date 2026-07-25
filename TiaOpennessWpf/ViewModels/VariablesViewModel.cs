@@ -68,6 +68,9 @@ public sealed class VariablesViewModel : ViewModelBase
 
     // ── 属性 ──
 
+    /// <summary>主视图模型（供空状态绑定连接状态与“去连接”命令）。</summary>
+    public MainViewModel Main => _main;
+
     /// <summary>当前编辑的变量表名。</summary>
     public string TagTableName
     {

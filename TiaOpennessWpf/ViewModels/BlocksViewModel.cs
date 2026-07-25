@@ -115,6 +115,9 @@ public sealed class BlocksViewModel : ViewModelBase, INavigationAware
 
     // ── 列表属性 ──
 
+    /// <summary>主视图模型（供空状态绑定连接状态与“去连接”命令）。</summary>
+    public MainViewModel Main => _main;
+
     public ObservableCollection<BlockListItem> Blocks { get; } = new();
 
     public string TypeFilter

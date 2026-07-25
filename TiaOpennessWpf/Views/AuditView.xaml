@@ -1,6 +1,7 @@
 ﻿<UserControl x:Class="TiaOpennessWpf.Views.AuditView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:controls="clr-namespace:TiaOpennessWpf.Controls"
@@ -98,8 +99,7 @@
                 </controls:HelpButton.Steps>
             </controls:HelpButton>
             <Border Style="{StaticResource PageIconBorderStyle}">
-                <TextBlock Text="&#xE7B3;" Style="{StaticResource FluentIconTextStyle}"
-                           FontSize="{DynamicResource FontSizePageIcon}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                <md:PackIcon Kind="EyeOutline" Style="{StaticResource PagePackIconStyle}" HorizontalAlignment="Center" VerticalAlignment="Center"
                            Foreground="{DynamicResource AccentBrush}" />
             </Border>
             <StackPanel VerticalAlignment="Center">
@@ -114,8 +114,8 @@
                 Background="{DynamicResource SecondarySurfaceBrush}"
                 Visibility="{Binding ShowMcpHint, Converter={StaticResource BoolToVisibleCollapsed}}">
             <StackPanel Orientation="Horizontal">
-                <TextBlock Text="&#xE7BA;" Style="{StaticResource FluentIconTextStyle}"
-                           FontSize="{DynamicResource FontSizeSection}" Foreground="{DynamicResource StatusWaitingBrush}"
+                <md:PackIcon Kind="Alert"
+                           Width="15" Height="15" Foreground="{DynamicResource StatusWaitingBrush}"
                            VerticalAlignment="Center" Margin="0,0,10,0" />
                 <TextBlock Text="未连接 MCP —— 项目审计需先连接 TIA Portal 项目。地址冲突 / 重名 / 未使用块 / 交叉引用 全部基于当前活项目实时分析，以保证审计基于项目当前版本，避免漏报刚修改的内容。"
                            FontSize="{DynamicResource FontSizeSmall}" VerticalAlignment="Center" TextWrapping="Wrap"
@@ -253,7 +253,7 @@
                 <Border Style="{StaticResource AccentCardStyle}" Padding="20" Margin="0,0,0,14">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                            <TextBlock Text="&#xE734;" Style="{StaticResource CardSectionIconStyle}" />
+                            <md:PackIcon Kind="StarOutline" Style="{StaticResource SectionPackIconStyle}" />
                             <TextBlock Text="未使用块" Style="{StaticResource SectionHeaderStyle}" Margin="0" VerticalAlignment="Center" />
                             <TextBlock Text="实时" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource StatusGoodBrush}"
                                        VerticalAlignment="Center" Margin="12,0,0,0" />
@@ -277,7 +277,7 @@
                 <Border Style="{StaticResource AccentCardStyle}" Padding="20" Margin="0,0,0,14">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                            <TextBlock Text="&#xE712;" Style="{StaticResource CardSectionIconStyle}" />
+                            <md:PackIcon Kind="DotsHorizontal" Style="{StaticResource SectionPackIconStyle}" />
                             <TextBlock Text="地址冲突" Style="{StaticResource SectionHeaderStyle}" Margin="0" VerticalAlignment="Center" />
                             <TextBlock Text="实时" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource StatusGoodBrush}"
                                        VerticalAlignment="Center" Margin="12,0,0,0" />
@@ -299,7 +299,7 @@
                 <Border Style="{StaticResource AccentCardStyle}" Padding="20" Margin="0,0,0,14">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                            <TextBlock Text="&#xE736;" Style="{StaticResource CardSectionIconStyle}" />
+                            <md:PackIcon Kind="TagOutline" Style="{StaticResource SectionPackIconStyle}" />
                             <TextBlock Text="重名变量" Style="{StaticResource SectionHeaderStyle}" Margin="0" VerticalAlignment="Center" />
                             <TextBlock Text="实时" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource StatusGoodBrush}"
                                        VerticalAlignment="Center" Margin="12,0,0,0" />
@@ -321,7 +321,7 @@
                 <Border Style="{StaticResource AccentCardStyle}" Padding="20">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                            <TextBlock Text="&#xE7C3;" Style="{StaticResource CardSectionIconStyle}" />
+                            <md:PackIcon Kind="FileOutline" Style="{StaticResource SectionPackIconStyle}" />
                             <TextBlock Text="交叉引用结果" Style="{StaticResource SectionHeaderStyle}" Margin="0" VerticalAlignment="Center" />
                         </StackPanel>
                         <ItemsControl ItemsSource="{Binding XrefResults}">
