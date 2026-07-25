@@ -61,8 +61,9 @@ public sealed class VariablesViewModel : ViewModelBase
         Tags.Add(new TagRow { Name = "Start", DataType = "Bool", Address = "M0.0", Comment = "启动" });
         Tags.Add(new TagRow { Name = "Speed", DataType = "Real", Address = "MD10", Comment = "速度设定" });
 
-        // 启动时自动列出已有变量表
-        _ = ListTablesAsync();
+        // 启动时自动列出已有变量表（仅在 MCP 已连接时，避免未连接时弹警告打扰用户）
+        if (_main.IsMcpRunning)
+            _ = ListTablesAsync();
     }
 
     // ── 属性 ──

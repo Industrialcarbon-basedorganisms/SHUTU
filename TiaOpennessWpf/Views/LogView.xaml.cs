@@ -32,9 +32,13 @@ public partial class LogView : UserControl
     {
         try
         {
-            var dir = Path.Combine(AppContext.BaseDirectory, "Server");
-            if (Directory.Exists(dir))
-                Process.Start("explorer.exe", dir);
+            // MCP 服务器日志目录：%LOCALAPPDATA%\TiaOpennessMcp\
+            var dir = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "TiaOpennessMcp");
+            if (!Directory.Exists(dir))
+                Directory.CreateDirectory(dir);
+            Process.Start("explorer.exe", dir);
         }
         catch { }
     }

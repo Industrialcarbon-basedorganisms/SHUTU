@@ -51,11 +51,19 @@ public sealed class LogViewModel : ViewModelBase
     {
         try
         {
-            var path = Path.Combine(AppContext.BaseDirectory, "Server", "TiaOpennessMcp.log");
+            // MCP 服务器日志写到 %LOCALAPPDATA%\TiaOpennessMcp\TiaOpennessMcp.log，
+            // 避免部署到 Program Files 时普通用户无写权限。此处必须与服务器端保持一致。
+            var path = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "TiaOpennessMcp", "TiaOpennessMcp.log");
             if (File.Exists(path))
             {
-                var lines = File.ReadAllLines(path);
-                // 最新在前：取末尾 400 行后反转，使最新日志显示在顶部
+                // 使用 FileShare.ReadWrite 允许与服务器的 StreamWriter 共存，避免 IOException。
+                using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                using var reader = new StreamReader(fs, System.Text.Encoding.UTF8);
+                var allText = reader.ReadToEnd();
+                var lines = allText.Split('\n');
+                // 最新在前：取末尾 400 行后反转
                 var tail = lines.Skip(Math.Max(0, lines.Length - 400)).Reverse();
                 ServerLog = string.Join("\n", tail);
             }

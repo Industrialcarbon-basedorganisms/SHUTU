@@ -392,13 +392,17 @@ public sealed class TiaMcpClient : IDisposable
             // 如果服务器进程已退出，立刻报告不再空等
             if (_process != null && _process.HasExited)
             {
-                var logPath = Path.Combine(Path.GetDirectoryName(_serverExe!) ?? ".", "TiaOpennessMcp.log");
+                var logPath = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "TiaOpennessMcp", "TiaOpennessMcp.log");
                 var logTip = "";
                 try
                 {
                     if (File.Exists(logPath))
                     {
-                        var lines = File.ReadAllLines(logPath);
+                        using var fs = new FileStream(logPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                        using var sr = new StreamReader(fs, Encoding.UTF8);
+                        var lines = sr.ReadToEnd().Split('\n');
                         var last = lines.Where(l => l.Contains("FATAL") || l.Contains("Error") || l.Contains("失败")).TakeLast(3);
                         logTip = "\n服务器日志（最后几行）:\n" + string.Join("\n", last);
                     }
