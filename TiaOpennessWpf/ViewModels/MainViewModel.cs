@@ -61,15 +61,25 @@ public sealed class MainViewModel : ViewModelBase
         SettingsViewModel.Current.BindApplyAction(this);
 
         // 应用退出时释放 MCP 客户端与日志写入器，杀掉子进程避免后台残留。
+        // 先隐藏窗口避免冻结感，在后台线程执行 Dispose（含优雅关闭子进程），设总超时 5 秒兼顾响应与清理。
         Application.Current.Exit += (_, _) =>
         {
-            try { _client.Dispose(); } catch { }
-            try { _fileLogger?.Dispose(); } catch { }
+            try { Application.Current.MainWindow?.Hide(); } catch { }
+            var client = _client;
+            var logger = _fileLogger;
+            var cleanupDone = new ManualResetEventSlim(false);
+            ThreadPool.QueueUserWorkItem(_ =>
+            {
+                try { client.Dispose(); } catch { }
+                try { logger?.Dispose(); } catch { }
+                cleanupDone.Set();
+            });
+            cleanupDone.Wait(TimeSpan.FromSeconds(5));
         };
 
         // 启动静默检查更新（后台 fire-and-forget，不阻塞启动；失败不打扰用户）。
         // 延迟 3 秒再查，避免与启动期 MCP 连接、日志初始化抢网络/IO。
-        _ = Task.Delay(TimeSpan.FromSeconds(3)).ContinueWith(_ => CheckForUpdateSilentlyAsync());
+        _ = CheckForUpdateAfterDelayAsync();
 
         ToggleMcpCmd = new RelayCommand(ToggleMcpAsync);
         ApplyUrlCmd = new RelayCommand(ApplyUrlAsync);
@@ -107,8 +117,9 @@ public sealed class MainViewModel : ViewModelBase
         // 高级功能（工艺对象 / HMI 管理 / 库与主副本 / 协作与集成）已合并为 AdvancedHubView 卡片入口。
         // 以下二级页面已改为父页面内的按钮呼出（BaseDialog 承载），不再注册为导航条目。
 
-        // 启动后加载近 N 天的操作日志历史（在 RefreshEnv 等首次写日志之前，使历史位于底部、最新位于顶部）
-        LoadOperationLogHistory();
+        // 启动后异步加载近 N 天的操作日志历史（避免在构造期同步读磁盘延迟窗口显示）
+        Application.Current.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background,
+            new Action(LoadOperationLogHistory));
 
         RefreshEnv();
     }
@@ -323,6 +334,17 @@ public sealed class MainViewModel : ViewModelBase
     /// <summary>最近一次检查到的更新信息（供关于页"手动检查"复用，避免重复请求）。</summary>
     public Services.UpdateInfo? CachedUpdateInfo { get; internal set; }
 
+    /// <summary>延迟 3 秒后静默检查更新（避免与启动期抢网络/IO）。独立 async 方法比 ContinueWith 更清晰。</summary>
+    private async Task CheckForUpdateAfterDelayAsync()
+    {
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(3));
+            await CheckForUpdateSilentlyAsync();
+        }
+        catch { /* 静默模式，绝不影响主流程 */ }
+    }
+
     /// <summary>启动时静默检查更新（失败/无更新都不打扰用户）。</summary>
     public async Task CheckForUpdateSilentlyAsync()
     {
@@ -494,50 +516,50 @@ public sealed class MainViewModel : ViewModelBase
     public async Task ReconfigureAndConnectAsync()
     {
             // 版本切换/重连前，先请求旧服务器优雅退出：让它关闭自己经 Openness 启动的 TIA Portal 实例，
-            // 避免直接强杀导致 TIA Portal 变孤儿累积（反复切版本会引发 "Connection to TiaPortal failed"）。
+            // 避免直接强杀导致 TIA Portal 变孤儿累积（反复切版本会引发 “Connection to TiaPortal failed”）。
             // 异步等待，不冻结 UI；随后的 Dispose 对已退出的进程会瞬间返回。
             TiaMcpClient old;
             lock (_clientLock) { old = _client; }
             try { await old.ShutdownServerGracefullyAsync(); } catch { }
-
+    
+            // 并行：释放旧客户端 + 预构建新客户端（纯内存操作），同时等待旧 TIA Portal 进程退出。
+            TiaMcpClient newClient;
             lock (_clientLock)
             {
                 try { _client.Dispose(); } catch { }
-                _client = BuildClient();
+                newClient = BuildClient();
+                _client = newClient;
             }
-
+    
             // 关键：旧 MCP 经 _portal.Dispose() 退出后，TIA Portal 进程可能仍在退出过程中
-            // （COM 异步释放，Dispose 返回不等于进程已退出）。此时新 MCP 的 new TiaPortal()
-            // 会因旧实例未完全释放而长时间卡住。此处确保残留 TIA Portal 进程退出后再启动新 MCP。
-            EnsureOldTiaPortalExited();
-
-            WireClient(_client);
+            // （COM 异步释放，Dispose 返回不等于进程已退出）。此处确保残留 TIA Portal 进程退出后再启动新 MCP。
+            await EnsureOldTiaPortalExitedAsync();
+    
+            WireClient(newClient);
             await EnsureStartedAsync();
         IsMcpRunning = _client.IsStarted;
     }
-
+    
     /// <summary>等待旧 MCP 经 _portal.Dispose() 触发的 TIA Portal 实例退出（版本切换时调用）。
-    /// 只等不杀：检测实例数减少即可认定我们管理的那个已退出；超时后不强制 Kill，
-    /// 避免误关用户手动打开的其它版本项目（多实例并存时用户的项目不应被我们干预）。</summary>
-    private static void EnsureOldTiaPortalExited()
+    /// 异步轮询，不阻塞 UI 线程。只等不杀：检测实例数减少即可认定我们管理的那个已退出；
+    /// 超时后不强制 Kill，避免误关用户手动打开的其它版本项目。</summary>
+    private async Task EnsureOldTiaPortalExitedAsync()
     {
         try
         {
-            // 快照重启前运行中的 TIA Portal 实例数。
             int initialCount = Process.GetProcessesByName("Siemens.Automation.Portal").Length;
             if (initialCount == 0) return;
-
+    
+            Notify.Info("正在等待旧版 TIA Portal 退出…");
             var sw = Stopwatch.StartNew();
             while (sw.ElapsedMilliseconds < 10_000)
             {
                 var currentCount = Process.GetProcessesByName("Siemens.Automation.Portal").Length;
-                // 实例数减少 → 说明我们管理的那个实例已退出，可以安全启动新 MCP。
                 if (currentCount < initialCount || currentCount == 0)
                     return;
-                Thread.Sleep(500);
+                await Task.Delay(500);
             }
-            // 超时后实例数未减少 → 残留实例可能全为用户手动打开的；不强制 Kill，
-            // 避免误关用户的项目。新 MCP 启动 new TiaPortal() 仍能创建独立实例。
+            // 超时后实例数未减少 → 残留实例可能全为用户手动打开的；不强制 Kill。
         }
         catch { /* 尽力而为，失败不阻断后续启动 */ }
     }
@@ -591,13 +613,17 @@ public sealed class MainViewModel : ViewModelBase
     {
         if (IsMcpRunning)
         {
-            lock (_clientLock)
-            {
-                try { _client.Dispose(); } catch { }
-                _client = BuildClient();
-            }
-            WireClient(_client);
             IsMcpRunning = false;
+            AppendLog("[MCP] 正在停止服务…");
+            await Task.Run(() =>
+            {
+                lock (_clientLock)
+                {
+                    try { _client.Dispose(); } catch { }
+                    _client = BuildClient();
+                }
+            });
+            WireClient(_client);
             AppendLog("[MCP] 服务已停止");
         }
         else

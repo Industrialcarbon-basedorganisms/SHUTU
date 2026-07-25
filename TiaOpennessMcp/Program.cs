@@ -1303,18 +1303,33 @@ namespace TiaOpennessMcp
     public static class Log
     {
         private static string _path;
+        private static StreamWriter _writer;
         private static readonly object _lock = new object();
-        public static void Init(string path) => _path = path;
+        public static void Init(string path)
+        {
+            _path = path;
+            try
+            {
+                // 用 StreamWriter + AutoFlush 替代每次 File.AppendAllText，
+                // 避免每条日志重复打开/关闭文件句柄，减少高吞吐时的 I/O 争用。
+                _writer = new StreamWriter(path, append: true, new System.Text.UTF8Encoding(false))
+                {
+                    AutoFlush = true
+                };
+            }
+            catch { /* 无法创建时回退为 null， Write 会静默忽略 */ }
+        }
         public static void Write(string message)
         {
             try
             {
-                // HTTP/SSE 模式下多个工作线程会在 _toolLock 之外并发调用本方法，
-                // 不加锁的 File.AppendAllText 并发写会报 IOException（文件被占用）导致日志丢行。
+                var line = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "  " + message;
                 lock (_lock)
                 {
-                    File.AppendAllText(_path,
-                        DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "  " + message + Environment.NewLine);
+                    if (_writer != null)
+                        _writer.WriteLine(line);
+                    else if (_path != null)
+                        File.AppendAllText(_path, line + Environment.NewLine);
                 }
             }
             catch { /* ignore logging failures */ }

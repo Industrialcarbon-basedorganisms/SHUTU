@@ -721,7 +721,7 @@ public sealed class TiaMcpClient : IDisposable
                         // （CloseTiaSession → _portal.Dispose() 关闭 TIA Portal），等待其退出后再兜底 Kill。
                         // 注：版本切换路径已在 ReconfigureAndConnectAsync 里异步优雅关闭过，此处通常瞬间返回。
                         TryGracefulShutdownServer();
-                        if (!_process.WaitForExit(8000))
+                        if (!_process.WaitForExit(3000))
                             _process.Kill();
                     }
                     else
