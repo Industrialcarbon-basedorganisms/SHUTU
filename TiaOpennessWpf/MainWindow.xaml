@@ -494,6 +494,13 @@
                                     FontSize="{DynamicResource FontSizeSmall}"
                                     Foreground="{DynamicResource TextSecondaryBrush}"
                                     Text="正在与 TIA Portal 通信..." />
+                                <!--  已耗时秒数：让用户感知长操作还在进行，而非界面卡死  -->
+                                <TextBlock
+                                    Margin="0,6,0,0"
+                                    HorizontalAlignment="Center"
+                                    FontSize="{DynamicResource FontSizeSmall}"
+                                    Foreground="{DynamicResource TextDisabledBrush}"
+                                    Text="{Binding BusyElapsedText}" />
                             </StackPanel>
                         </Border>
                     </Border>

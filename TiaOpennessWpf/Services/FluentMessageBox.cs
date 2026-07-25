@@ -32,11 +32,15 @@ public sealed partial class FluentMessageBox : Window
     /// <param name="title">标题（可选，默认按 severity 取默认标题）。</param>
     /// <param name="severity">严重级别（决定图标和色条）。</param>
     /// <param name="buttons">按钮组合。</param>
+    /// <param name="primaryText">主按钮自定义文字（可选，如「继续等待」），不传用默认「确定/是」。</param>
+    /// <param name="secondaryText">副按钮自定义文字（可选，如「停止等待」），不传用默认「取消/否」。</param>
     public static MessageBoxResult Show(
         string message,
         string? title = null,
         NotifySeverity severity = NotifySeverity.Warning,
-        Buttons buttons = Buttons.OK)
+        Buttons buttons = Buttons.OK,
+        string? primaryText = null,
+        string? secondaryText = null)
     {
         var box = new FluentMessageBox();
         // 设置 Owner：优先取当前活动窗口（可能是主窗口或已打开的弹窗），
@@ -63,25 +67,25 @@ public sealed partial class FluentMessageBox : Window
         };
         box.AccentBar.Background = box.IconGlyph.Foreground;
 
-        // 配置按钮
+        // 配置按钮（primaryText/secondaryText 可覆盖默认文字，如「继续等待/停止等待」）
         if (buttons == Buttons.OK)
         {
             box.SecondaryBtn.Visibility = Visibility.Collapsed;
-            box.PrimaryBtn.Content = "确定";
+            box.PrimaryBtn.Content = primaryText ?? "确定";
             box.PrimaryBtn.Click += (_, _) => { box.DialogResult = true; box.Close(); };
         }
         else if (buttons == Buttons.YesNo)
         {
-            box.SecondaryBtn.Content = "否";
+            box.SecondaryBtn.Content = secondaryText ?? "否";
             box.SecondaryBtn.Click += (_, _) => { box.DialogResult = false; box.Close(); };
-            box.PrimaryBtn.Content = "是";
+            box.PrimaryBtn.Content = primaryText ?? "是";
             box.PrimaryBtn.Click += (_, _) => { box.DialogResult = true; box.Close(); };
         }
         else // OKCancel
         {
-            box.SecondaryBtn.Content = "取消";
+            box.SecondaryBtn.Content = secondaryText ?? "取消";
             box.SecondaryBtn.Click += (_, _) => { box.DialogResult = false; box.Close(); };
-            box.PrimaryBtn.Content = "确定";
+            box.PrimaryBtn.Content = primaryText ?? "确定";
             box.PrimaryBtn.Click += (_, _) => { box.DialogResult = true; box.Close(); };
         }
 
@@ -106,7 +110,14 @@ public sealed partial class FluentMessageBox : Window
             }
         };
 
-        var result = box.ShowDialog();
+        // 与 BaseDialog/OperationDialog 一致：弹出时给主窗铺遮罩，观感统一。
+        // 嵌套场景（弹窗之上再弹消息框）关闭时恢复原遮罩状态而非直接清除。
+        var mainVm = Application.Current?.MainWindow?.DataContext as ViewModels.MainViewModel;
+        var hadMask = mainVm?.IsDialogOpen ?? false;
+        if (mainVm != null) mainVm.IsDialogOpen = true;
+        bool? result;
+        try { result = box.ShowDialog(); }
+        finally { if (mainVm != null) mainVm.IsDialogOpen = hadMask; }
         // OK 模式总返回 OK；YesNo/OKCancel 按 DialogResult 映射
         return buttons switch
         {

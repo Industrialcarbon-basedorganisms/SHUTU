@@ -8,7 +8,7 @@
              xmlns:prism="http://prismlibrary.com/"
              mc:Ignorable="d" d:DesignHeight="1000" d:DesignWidth="960"
              prism:ViewModelLocator.AutoWireViewModel="True">
-    <ScrollViewer Style="{StaticResource PageShellScrollStyle}" Margin="32,28">
+    <ScrollViewer Style="{StaticResource PageShellScrollStyle}">
         <StackPanel>
 
             <!-- 页头 -->

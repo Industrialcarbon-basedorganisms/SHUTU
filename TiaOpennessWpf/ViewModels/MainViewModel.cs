@@ -455,7 +455,41 @@ public sealed class MainViewModel : ViewModelBase
     public bool IsBusy
     {
         get => _busy;
-        set => Set(ref _busy, value);
+        set
+        {
+            if (!Set(ref _busy, value)) return;
+            // 忙碌遮罩显示已耗时秒数：让用户感知长操作还在活着，而非界面卡死
+            if (value)
+            {
+                _busyStart = DateTime.UtcNow;
+                BusyElapsedText = "已耗时 0 秒";
+                _busyTimer ??= CreateBusyTimer();
+                _busyTimer.Start();
+            }
+            else
+            {
+                _busyTimer?.Stop();
+                BusyElapsedText = string.Empty;
+            }
+        }
+    }
+
+    private System.Windows.Threading.DispatcherTimer? _busyTimer;
+    private DateTime _busyStart;
+    private string _busyElapsedText = string.Empty;
+
+    /// <summary>忙碌遮罩上的已耗时文本（每秒刷新，如「已耗时 12 秒」）。</summary>
+    public string BusyElapsedText
+    {
+        get => _busyElapsedText;
+        set => Set(ref _busyElapsedText, value);
+    }
+
+    private System.Windows.Threading.DispatcherTimer CreateBusyTimer()
+    {
+        var t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        t.Tick += (_, _) => BusyElapsedText = $"已耗时 {(int)(DateTime.UtcNow - _busyStart).TotalSeconds} 秒";
+        return t;
     }
 
     private bool _isDialogOpen;
@@ -679,7 +713,37 @@ public sealed class MainViewModel : ViewModelBase
         try
         {
             AppendLog(">> " + (label ?? tool));
-            var (text, isError) = await client.CallToolAsync(tool, args);
+            var callTask = client.CallToolAsync(tool, args);
+            // 前台操作加「未响应」判定：超过阈值仍无响应就弹「继续等待 / 停止等待」，
+            // 类似 Windows 程序未响应对话框。后台刷新（showBusy=false）不弹窗打扰。
+            // 首次 30 秒提问，选继续后每 60 秒再问，避免大项目编译/下载等正常长操作频繁打断。
+            if (showBusy)
+            {
+                var wait = TimeSpan.FromSeconds(30);
+                var waited = TimeSpan.Zero;
+                while (await Task.WhenAny(callTask, Task.Delay(wait)) != callTask)
+                {
+                    waited += wait;
+                    var keep = FluentMessageBox.Show(
+                        "「" + (label ?? tool) + "」已等待 " + (int)waited.TotalSeconds + " 秒，TIA Portal 仍未响应。\n\n" +
+                        "大型项目的编译、下载、归档等操作可能需要更长时间；若确认已卡死可停止等待。\n" +
+                        "（停止等待仅放弃本次结果，TIA Portal 内部可能仍在执行该操作）",
+                        "操作响应缓慢",
+                        NotifySeverity.Warning,
+                        FluentMessageBox.Buttons.YesNo,
+                        primaryText: "继续等待",
+                        secondaryText: "停止等待") == MessageBoxResult.Yes;
+                    if (!keep)
+                    {
+                        ObserveAbandonedCall(callTask, label ?? tool);
+                        AppendLog("   ! 用户停止等待，已放弃本次操作结果。");
+                        AlarmText = "已停止等待「" + (label ?? tool) + "」";
+                        return ("已停止等待，操作结果被放弃（TIA Portal 可能仍在后台执行）", true);
+                    }
+                    wait = TimeSpan.FromSeconds(60);
+                }
+            }
+            var (text, isError) = await callTask;
             IsMcpRunning = client.IsStarted;
             foreach (var line in text.Replace("\r\n", "\n").Split('\n'))
                 AppendLog("   " + line);
@@ -710,6 +774,24 @@ public sealed class MainViewModel : ViewModelBase
         {
             if (showBusy) IsBusy = false;
         }
+    }
+
+    /// <summary>观察被用户放弃的调用：避免未观察任务异常，并在其最终返回时补记一条日志，
+    /// 让用户知道后台操作实际上完成了（结果已丢弃）。</summary>
+    private void ObserveAbandonedCall(Task<(string text, bool isError)> callTask, string opName)
+    {
+        _ = callTask.ContinueWith(t =>
+        {
+            if (t.IsFaulted)
+            {
+                WriteCrashLog($"被放弃的调用「{opName}」最终失败\n{t.Exception}\n\n");
+            }
+            else
+            {
+                Application.Current?.Dispatcher.BeginInvoke(() =>
+                    AppendLog($"   （迟到响应）「{opName}」已在后台完成，结果已丢弃。"));
+            }
+        }, TaskScheduler.Default);
     }
 
     /// <summary>
