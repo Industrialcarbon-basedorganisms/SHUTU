@@ -74,6 +74,8 @@ CloseApplications=force
 RestartApplications=no
 
 [Languages]
+; 简体中文语言包（ChineseSimplified.isl）是 Inno Setup 官方非内置语言，需单独下载放到
+; Languages 目录。若机器上没有该文件则回退为英文（Default.isl），不影响安装包功能。
 Name: "chinesesimplified"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"
 Name: "english"; MessagesFile: "compiler:Default.isl"
 

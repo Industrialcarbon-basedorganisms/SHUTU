@@ -1434,6 +1434,7 @@ namespace TiaOpennessMcp
         }
 
         // 递归遍历块组（含用户文件夹）导出所有块。
+        // 导出前会先编译每个块，使不一致的块有机会变为一致再导出。
         private static void ExportGroupBlocks(PlcBlockGroup group, string dir,
             List<string> ok, List<string> failed)
         {
@@ -1444,7 +1445,7 @@ namespace TiaOpennessMcp
                     var target = new FileInfo(SafeCombineExportPath(dir, block.Name, ".xml"));
                     if (target.Exists)
                         target.Delete();
-                    RunOpenness(() => block.Export(target, ExportOptions.None), "块 '" + block.Name + "' 导出", 600000);
+                    ExportBlockWithConsistencyCheck(block, target, block.Name);
                     ok.Add(block.Name);
                 }
                 catch (Exception ex)
@@ -1474,39 +1475,55 @@ namespace TiaOpennessMcp
         }
 
         /// <summary>
-        /// 调用 Openness 的 Export，并对"不一致"错误给出清晰、可操作的中文提示。
-        /// TIA Portal Openness 不允许导出处于不一致状态（无法编译）的程序块，
-        /// 典型场景：OB 调用了尚未正确生成的 FB/FC，或引用了不一致的 UDT。
+        /// 调用 Openness 的 Export，导出前先尝试编译该块使其变为一致状态。
+        /// TIA Portal Openness 不允许导出处于不一致状态（无法编译）的程序块。
+        /// 策略：① 先编译块（可能修复不一致）；② 编译后仍导出失败则附带编译错误明细。
         /// </summary>
         private static void ExportBlockWithConsistencyCheck(PlcBlock block, FileInfo target, string name)
         {
+            // ① 导出前先编译该块，使其从"不一致"变为"一致"（编译能修复多数场景）。
+            string compileDiag = null;
+            try
+            {
+                var svc = (block as IEngineeringServiceProvider)?.GetService<ICompilable>();
+                if (svc != null)
+                {
+                    var cr = svc.Compile();
+                    if (cr.ErrorCount > 0)
+                    {
+                        compileDiag = FormatCompileResult(cr);
+                        Log.Write("导出前编译 '" + name + "' 有错误(" + cr.ErrorCount + "个)，仍尝试导出。");
+                    }
+                }
+            }
+            catch (Exception cex) { Log.Write("导出前编译 '" + name + "' 异常（已忽略）: " + cex.Message); }
+
+            // ② 尝试导出。
             try
             {
                 RunOpenness(() => block.Export(target, ExportOptions.None), "块 '" + name + "' 导出", 600000);
+                // 导出成功但编译有错误时，在日志记录（不影响返回）。
+                if (compileDiag != null)
+                    Log.Write("块 '" + name + "' 编译有错误但仍成功导出。编译诊断:\n" + compileDiag);
             }
             catch (Exception ex)
             {
-                // 展开整条异常链，Openness 的"发生一个或多个错误"只给泛化消息，
-                // 真正的根因（如 "Inconsistent blocks ... cannot be exported"）藏在更深处。
                 string chain = UnwrapExceptionChain(ex);
                 string lower = chain.ToLowerInvariant();
                 bool inconsistent = lower.IndexOf("inconsistent") >= 0
                                     || lower.IndexOf("不一致") >= 0
                                     || lower.IndexOf("cannot be exported") >= 0
-                                    || lower.IndexOf("无法导出") >= 0
-                                    || lower.IndexOf("编译") >= 0
-                                    || lower.IndexOf("compile") >= 0;
+                                    || lower.IndexOf("无法导出") >= 0;
                 if (inconsistent)
                 {
-                    throw new InvalidOperationException(
-                        "导出块 '" + name + "' 失败：该块（或它调用的块 / 依赖的 UDT）处于不一致状态，无法编译通过。\n" +
-                        "TIA Portal Openness 不允许导出不一致的程序块。请按下面任一步骤处理后再导出：\n" +
-                        "  1) 在博途里让该项目编译通过（菜单：编译 → 编译所有）；\n" +
-                        "  2) 若 OB 调用了尚未正确生成的 FB/FC，请先修复/删除该调用；\n" +
-                        "  3) 想拿到一个干净的 OB 样本时，新建一个【不调用任何块】的纯 LAD-OB（仅含触点/线圈/MOVE 等基础网络）再导出。\n" +
-                        "异常链:\n" + chain);
+                    // 编译后仍然不一致，把编译错误明细附带在错误消息中，方便用户定位问题。
+                    var msg = "导出块 '" + name + "' 失败：该块（或它调用的块 / 依赖的 UDT）编译不通过，TIA Portal Openness 不允许导出不一致的程序块。\n";
+                    if (!string.IsNullOrEmpty(compileDiag))
+                        msg += "\n编译错误明细:\n" + compileDiag + "\n";
+                    msg += "请修复以上编译错误后重新导出。";
+                    throw new InvalidOperationException(msg);
                 }
-                // 非不一致类错误：仍透传完整异常链，避免把真实根因吞成"发生一个或多个错误"。
+                // 非不一致类错误：透传完整异常链。
                 throw new InvalidOperationException(
                     "导出块 '" + name + "' 失败。\n异常链:\n" + chain, ex);
             }
