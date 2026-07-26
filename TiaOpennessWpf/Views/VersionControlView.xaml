@@ -369,6 +369,8 @@
                              ScrollViewer.VerticalScrollBarVisibility="Auto">
                         <ListBox.ItemContainerStyle>
                             <Style TargetType="ListBoxItem">
+                                <!-- 裸 Style 会顶掉隐式样式，前景回落系统黑色，必须显式设主题前景 -->
+                                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
                                 <Setter Property="Padding" Value="10,4" />
                                 <Setter Property="Margin" Value="0,1" />
                                 <Setter Property="Cursor" Value="Hand" />
