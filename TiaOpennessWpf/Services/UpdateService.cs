@@ -104,6 +104,28 @@ public sealed class UpdateService
         }
         return false;
     }
+
+    /// <summary>
+    /// 把 Release body 的 Markdown 粗转为纯文本供弹窗展示：
+    /// 去掉标题 #、加粗 **、行内代码反引号，列表符号换成实心圆点。
+    /// 只做轻量清洗，不追求完整 Markdown 解析。
+    /// </summary>
+    public static string MarkdownToPlainText(string md)
+    {
+        if (string.IsNullOrWhiteSpace(md)) return "";
+        var text = md.Replace("\r\n", "\n");
+        // 标题：行首 1~6 个 # 去掉，标题文字保留
+        text = System.Text.RegularExpressions.Regex.Replace(text, @"^\s{0,3}#{1,6}\s*", "", System.Text.RegularExpressions.RegexOptions.Multiline);
+        // 无序列表：- / * / + 换成圆点
+        text = System.Text.RegularExpressions.Regex.Replace(text, @"^\s*[-*+]\s+", "• ", System.Text.RegularExpressions.RegexOptions.Multiline);
+        // 加粗与行内代码标记
+        text = text.Replace("**", "").Replace("`", "");
+        // 链接 [文字](url) → 文字
+        text = System.Text.RegularExpressions.Regex.Replace(text, @"\[([^\]]+)\]\([^)]*\)", "$1");
+        // 压缩 3 个以上连续换行
+        text = System.Text.RegularExpressions.Regex.Replace(text, @"\n{3,}", "\n\n");
+        return text.Trim();
+    }
 }
 
 /// <summary>更新检查结果。</summary>

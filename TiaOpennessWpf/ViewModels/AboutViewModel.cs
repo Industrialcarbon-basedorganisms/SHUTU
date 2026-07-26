@@ -207,9 +207,11 @@ public sealed class AboutViewModel : ViewModelBase, Prism.Regions.INavigationAwa
             // 有新版本：弹窗显示版本号 + 更新日志，提供"去下载"按钮（半自动，跳转 Gitee）。
             _main.IsUpdateAvailable = true;
             _main.LatestVersionText = "v" + info.LatestVersion;
-            var notes = string.IsNullOrEmpty(info.ReleaseNotes)
+            // Release body 是 Markdown，先洗成纯文本再上弹窗（否则 ## / ** 等符号直接露出）
+            var plain = Services.UpdateService.MarkdownToPlainText(info.ReleaseNotes);
+            var notes = string.IsNullOrEmpty(plain)
                 ? "（作者未填写更新日志）"
-                : (info.ReleaseNotes.Length > 500 ? info.ReleaseNotes.Substring(0, 500) + "…" : info.ReleaseNotes);
+                : (plain.Length > 500 ? plain.Substring(0, 500) + "…" : plain);
             var msg = $"发现新版本：v{info.LatestVersion}（当前 v{info.CurrentVersion}）\n\n"
                       + "更新日志：\n" + notes + "\n\n"
                       + "点击「是」打开 Gitee 下载页面（在浏览器下载 setup.exe 后覆盖安装）。";
