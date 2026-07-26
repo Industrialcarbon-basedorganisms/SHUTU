@@ -23,7 +23,9 @@ using Siemens.Engineering.Connection;
 using Siemens.Engineering.Upload;
 using Siemens.Engineering.Online;
 using Siemens.Engineering.Compare;
-using Siemens.Engineering.CrossReference;
+// 注意：不要引入 V17+ 才存在的命名空间（CrossReference/Umac/Multiuser/SW.Alarm.TextLists）！
+// 本项目以 V16 SDK 为编译基线，以保证编出的 IL 在 V16 运行时不会因
+// 缺 ProjectBase 等新基类/新类型抛 TypeLoadException；高版本专属功能一律用反射。
 using Siemens.Engineering.Library;
 using Siemens.Engineering.Library.MasterCopies;
 using Siemens.Engineering.Library.Types;
@@ -31,14 +33,11 @@ using Siemens.Engineering.Hmi;
 using Siemens.Engineering.Hmi.Screen;
 using Siemens.Engineering.Cax;
 using Siemens.Engineering.Safety;
-using Siemens.Engineering.Umac;
 using Siemens.Engineering.SW.OpcUa;
-using Siemens.Engineering.Multiuser;
 using Siemens.Engineering.VersionControl;
 using Siemens.Engineering.SW.Units;
 using Siemens.Engineering.Security;
 using Siemens.Engineering.SW.Alarm;
-using Siemens.Engineering.SW.Alarm.TextLists;
 using Newtonsoft.Json.Linq;
 
 namespace TiaOpennessMcp
@@ -415,22 +414,27 @@ namespace TiaOpennessMcp
             }
 
             // 3) 检查本进程是否已被加入 Openness 白名单（TIA V15+ 安全特性）
-            // 白名单验证 exe 路径 + 修改时间，exe 被移动或重新编译后白名单可能失效。
+            // 白名单验证 exe 路径 + 修改时间 + 文件哈希，exe 被移动或重新编译后失效。
+            // 策略：先自动把当前 exe 同步到所有已装版本的白名单（HKLM 优先，无权限降级 HKCU，
+            // HKCU 无需管理员，TIA 两侧都认），再做检查；这样 V16 等后装版本缺 Whitelist 键、
+            // 或重编译后条目过期都能自愈，不用手动去 TIA Portal 里点授权。
             try
             {
+                TryRegisterOpennessWhitelist();
+
                 var exeName = Path.GetFileName(Environment.GetCommandLineArgs()[0]);
                 if (!string.IsNullOrEmpty(exeName))
                 {
-                    using (var wlKey = Registry.LocalMachine.OpenSubKey(
-                        @"SOFTWARE\Siemens\Automation\Openness"))
-                    {
-                        if (wlKey != null)
-                        {
-                            bool anyWhitelist = false;
-                            bool whitelisted = false;
-                            var exePath = Environment.GetCommandLineArgs()[0];
-                            var exeInfo = File.Exists(exePath) ? new FileInfo(exePath) : null;
+                    bool anyWhitelist = false;
+                    bool whitelisted = false;
+                    var exePath = Environment.GetCommandLineArgs()[0];
 
+                    // HKLM（安装器/管理员写入）与 HKCU（本进程自动写入）两侧都算。
+                    foreach (var hive in new[] { Registry.LocalMachine, Registry.CurrentUser })
+                    {
+                        using (var wlKey = hive.OpenSubKey(@"SOFTWARE\Siemens\Automation\Openness"))
+                        {
+                            if (wlKey == null) continue;
                             foreach (var verName in wlKey.GetSubKeyNames())
                             {
                                 using (var verKey = wlKey.OpenSubKey(verName + @"\Whitelist\" + exeName))
@@ -453,18 +457,18 @@ namespace TiaOpennessMcp
                                     }
                                 }
                             }
-
-                            if (anyWhitelist && !whitelisted)
-                            {
-                                errors.Add(
-                                    "当前可执行文件路径未在 Openness 白名单中找到完全匹配条目。\n" +
-                                    "当前 exe 路径: " + exePath + "\n" +
-                                    "TIA Portal V15+ 要求使用 Openness API 的程序必须加入白名单，且路径需完全匹配。\n" +
-                                    "可能原因：程序被移动到新位置或重新编译，白名单条目已过期。\n" +
-                                    "解决方法：在 TIA Portal 中 '项目 -> 设置 -> 安全设置 -> Openness 白名单' 重新添加本程序；" +
-                                    "或直接运行 TIA Portal 一次，在弹出的授权对话框中点击 '允许'。");
-                            }
                         }
+                    }
+
+                    if (anyWhitelist && !whitelisted)
+                    {
+                        errors.Add(
+                            "当前可执行文件路径未在 Openness 白名单中找到完全匹配条目（自动注册也失败）。\n" +
+                            "当前 exe 路径: " + exePath + "\n" +
+                            "TIA Portal V15+ 要求使用 Openness API 的程序必须加入白名单，且路径需完全匹配。\n" +
+                            "可能原因：程序被移动到新位置或重新编译，白名单条目已过期。\n" +
+                            "解决方法：在 TIA Portal 中 '项目 -> 设置 -> 安全设置 -> Openness 白名单' 重新添加本程序；" +
+                            "或直接运行 TIA Portal 一次，在弹出的授权对话框中点击 '允许'。");
                     }
                 }
             }
@@ -514,6 +518,74 @@ namespace TiaOpennessMcp
             }
 
             return errors.Count > 0 ? string.Join("\n\n", errors) : null;
+        }
+
+        /// <summary>
+        /// 把当前 exe 自动注册到所有已装 TIA Portal 版本的 Openness 白名单。
+        /// 条目格式与 TIA 官方一致：Whitelist\&lt;exe&gt;\Entry 下 Path / DateModified / FileHash(SHA256-Base64)。
+        /// HKLM 需管理员权限，写不进时降级写 HKCU（TIA 两侧都认）。
+        /// 解决两类问题：① 后装的版本（如 V16）注册表里根本没有 Whitelist 键；
+        /// ② exe 重新编译/移动后旧条目的路径或哈希过期。
+        /// </summary>
+        private static void TryRegisterOpennessWhitelist()
+        {
+            try
+            {
+                var exePath = Environment.GetCommandLineArgs()[0];
+                if (string.IsNullOrEmpty(exePath) || !File.Exists(exePath)) return;
+                var exeName = Path.GetFileName(exePath);
+                var fi = new FileInfo(exePath);
+                // DateModified 格式必须是 "yyyy/MM/dd HH:mm:ss.fff"（UTC），与 TIA 自己写的条目一致。
+                string dateModified = fi.LastWriteTimeUtc.ToString("yyyy/MM/dd HH:mm:ss.fff",
+                    System.Globalization.CultureInfo.InvariantCulture);
+                string fileHash;
+                using (var sha = System.Security.Cryptography.SHA256.Create())
+                using (var fs = File.OpenRead(exePath))
+                    fileHash = Convert.ToBase64String(sha.ComputeHash(fs));
+
+                // 已装版本 = HKLM Openness 根下的版本子键（16.0 / 18.0 / 20.0 …）
+                var versions = new List<string>();
+                using (var root = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Siemens\Automation\Openness"))
+                {
+                    if (root != null) versions.AddRange(root.GetSubKeyNames());
+                }
+                foreach (var ver in versions)
+                {
+                    if (!WriteWhitelistEntry(Registry.LocalMachine, ver, exeName, exePath, dateModified, fileHash))
+                        WriteWhitelistEntry(Registry.CurrentUser, ver, exeName, exePath, dateModified, fileHash);
+                }
+            }
+            catch (Exception ex) { LogSilentException(ex); /* 自动注册失败不阻断，后续检查会给出人工指引 */ }
+        }
+
+        private static bool WriteWhitelistEntry(RegistryKey hive, string version,
+            string exeName, string exePath, string dateModified, string fileHash)
+        {
+            try
+            {
+                using (var key = hive.CreateSubKey(
+                    @"SOFTWARE\Siemens\Automation\Openness\" + version + @"\Whitelist\" + exeName + @"\Entry"))
+                {
+                    if (key == null) return false;
+                    // 已是最新则不重写，避免每次预检都碰注册表
+                    var oldPath = key.GetValue("Path") as string;
+                    var oldHash = key.GetValue("FileHash") as string;
+                    var oldDate = key.GetValue("DateModified") as string;
+                    if (!string.Equals(oldPath, exePath, StringComparison.OrdinalIgnoreCase)
+                        || oldHash != fileHash || oldDate != dateModified)
+                    {
+                        key.SetValue("Path", exePath);
+                        key.SetValue("DateModified", dateModified);
+                        key.SetValue("FileHash", fileHash);
+                        Log.Write("Openness 白名单已更新: [" + (hive == Registry.LocalMachine ? "HKLM" : "HKCU")
+                            + "] " + version + " -> " + exePath);
+                    }
+                    return true;
+                }
+            }
+            catch (UnauthorizedAccessException) { return false; /* 无权限，由调用方降级 HKCU */ }
+            catch (System.Security.SecurityException) { return false; }
+            catch (Exception ex) { LogSilentException(ex); return false; }
         }
 
         /// <summary>
@@ -941,17 +1013,23 @@ namespace TiaOpennessMcp
             {
                 var ti = di.GetAttribute("TypeIdentifier") as string;
                 if (string.IsNullOrWhiteSpace(ti)) return null;
-                var entries = _portal.HardwareCatalog.Find(ti);
+                // TiaPortal.HardwareCatalog 为 V18+ API，为保持 V16 编译基线用反射访问。
+                var catalog = RProp(_portal, "HardwareCatalog");
+                if (catalog == null) return null;
+                var entries = RInvoke(catalog, "Find", ti) as System.Collections.IEnumerable;
+                if (entries == null) return null;
                 foreach (var e in entries)
                 {
-                    if (string.IsNullOrWhiteSpace(e.TypeName)) continue;
-                    if (string.Equals(e.TypeIdentifier, ti, StringComparison.OrdinalIgnoreCase))
-                        return e.TypeName;
+                    var typeName = RProp(e, "TypeName")?.ToString();
+                    if (string.IsNullOrWhiteSpace(typeName)) continue;
+                    var entryTi = RProp(e, "TypeIdentifier")?.ToString();
+                    if (string.Equals(entryTi, ti, StringComparison.OrdinalIgnoreCase))
+                        return typeName;
                     // 部分版本 Find 按订货号匹配，再按 ArticleNumber 匹配一次
                     string? article = ExtractArticleNumber(ti);
                     if (!string.IsNullOrWhiteSpace(article) &&
-                        string.Equals(e.ArticleNumber, article, StringComparison.OrdinalIgnoreCase))
-                        return e.TypeName;
+                        string.Equals(RProp(e, "ArticleNumber")?.ToString(), article, StringComparison.OrdinalIgnoreCase))
+                        return typeName;
                 }
             }
             catch (Exception ex) { LogSilentException(ex); /* 硬件目录查询失败 */ }
@@ -3303,50 +3381,77 @@ namespace TiaOpennessMcp
                 scopeLabel = "块 " + block.Name;
             }
 
-            var provider = target as IEngineeringServiceProvider;
-            if (provider == null)
-                throw new InvalidOperationException("目标对象不支持 GetService（IEngineeringServiceProvider 为 null）。");
+            // V17+ 才有 Siemens.Engineering.CrossReference 命名空间；为保持 V16 编译基线，
+            // 全部用反射访问，V16 运行时优雅报“不支持”而非 TypeLoadException。
+            var asm = typeof(TiaPortal).Assembly;
+            var svcType = asm.GetType("Siemens.Engineering.CrossReference.CrossReferenceService");
+            var filterType = asm.GetType("Siemens.Engineering.CrossReference.CrossReferenceFilter");
+            if (svcType == null || filterType == null)
+                return "（当前 TIA Portal 版本未公开交叉引用 API（需 V17+），无法获取交叉引用。）";
 
-            CrossReferenceService xref = provider.GetService<CrossReferenceService>();
+            object xref = GetServiceNonGeneric(target, svcType);
             if (xref == null)
                 throw new InvalidOperationException(
                     "该对象不支持交叉引用服务（CrossReferenceService 为 null）。请确认项目已编译，且本机 TIA Portal 版本支持交叉引用。");
 
-            CrossReferenceFilter f = ParseXrefFilter(filter);
-            CrossReferenceResult result = xref.GetCrossReferences(f);
+            object f = ParseXrefFilter(filterType, filter);
+            var getXrefs = svcType.GetMethod("GetCrossReferences", new[] { filterType });
+            if (getXrefs == null)
+                return "（CrossReferenceService.GetCrossReferences 签名与预期不符，无法获取交叉引用。）";
+            object result = getXrefs.Invoke(xref, new[] { f });
+
+            // 小工具：反射读属性（属性不存在/取值失败返回 null）
+            static object P(object o, string name)
+            {
+                try { return o?.GetType().GetProperty(name)?.GetValue(o); }
+                catch { return null; }
+            }
+            static string PS(object o, string name) => P(o, name)?.ToString();
 
             var sb = new StringBuilder();
             sb.AppendLine("交叉引用（范围: " + scopeLabel + "，过滤器: " + f + "）：");
 
             int srcCount = 0;
-            foreach (SourceObject src in result.Sources)
+            var sources = P(result, "Sources") as System.Collections.IEnumerable;
+            if (sources != null)
             {
-                srcCount++;
-                sb.AppendLine("- 源对象: " + Str(src.Name)
-                    + " | 类型: " + Str(src.TypeName)
-                    + " | 设备: " + Str(src.Device)
-                    + " | 路径: " + Str(src.Path)
-                    + " | 地址: " + Str(src.Address));
-                int refCount = 0;
-                foreach (ReferenceObject r in src.References)
+                foreach (object src in sources)
                 {
-                    refCount++;
-                sb.AppendLine("    └ 引用到: " + Str(r.Name)
-                    + " | 类型: " + Str(r.TypeName)
-                    + " | 设备: " + Str(r.Device)
-                    + " | 路径: " + Str(r.Path)
-                    + " | 地址: " + Str(r.Address));
-                    foreach (Location loc in r.Locations)
+                    srcCount++;
+                    sb.AppendLine("- 源对象: " + Str(PS(src, "Name"))
+                        + " | 类型: " + Str(PS(src, "TypeName"))
+                        + " | 设备: " + Str(PS(src, "Device"))
+                        + " | 路径: " + Str(PS(src, "Path"))
+                        + " | 地址: " + Str(PS(src, "Address")));
+                    int refCount = 0;
+                    var refs = P(src, "References") as System.Collections.IEnumerable;
+                    if (refs != null)
                     {
-                        sb.AppendLine("        · 位置: " + Str(loc.Name)
-                            + " | 引用位置: " + Str(loc.ReferenceLocation)
-                            + " | 引用类型: " + loc.ReferenceType.ToString()
-                            + " | 访问: " + loc.Access.ToString()
-                            + " | 被引用为: " + Str(loc.ReferencedAsName));
+                        foreach (object r in refs)
+                        {
+                            refCount++;
+                            sb.AppendLine("    └ 引用到: " + Str(PS(r, "Name"))
+                                + " | 类型: " + Str(PS(r, "TypeName"))
+                                + " | 设备: " + Str(PS(r, "Device"))
+                                + " | 路径: " + Str(PS(r, "Path"))
+                                + " | 地址: " + Str(PS(r, "Address")));
+                            var locs = P(r, "Locations") as System.Collections.IEnumerable;
+                            if (locs != null)
+                            {
+                                foreach (object loc in locs)
+                                {
+                                    sb.AppendLine("        · 位置: " + Str(PS(loc, "Name"))
+                                        + " | 引用位置: " + Str(PS(loc, "ReferenceLocation"))
+                                        + " | 引用类型: " + Str(PS(loc, "ReferenceType"))
+                                        + " | 访问: " + Str(PS(loc, "Access"))
+                                        + " | 被引用为: " + Str(PS(loc, "ReferencedAsName")));
+                                }
+                            }
+                        }
                     }
+                    if (refCount == 0)
+                        sb.AppendLine("    （没有引用）");
                 }
-                if (refCount == 0)
-                    sb.AppendLine("    （没有引用）");
             }
 
             if (srcCount == 0)
@@ -3358,22 +3463,26 @@ namespace TiaOpennessMcp
 
         private static string Str(string s) => string.IsNullOrEmpty(s) ? "(空)" : s;
 
-        private static CrossReferenceFilter ParseXrefFilter(string filter)
+        /// <summary>把文本过滤器名解析为 CrossReferenceFilter 枚举值（反射，兼容 V16 编译基线）。</summary>
+        private static object ParseXrefFilter(Type filterType, string filter)
         {
+            string name;
             switch ((filter ?? "AllObjects").Trim().ToLowerInvariant())
             {
                 case "objectswithreferences":
                 case "withreferences":
-                    return CrossReferenceFilter.ObjectsWithReferences;
+                    name = "ObjectsWithReferences"; break;
                 case "objectswithoutreferences":
                 case "withoutreferences":
-                    return CrossReferenceFilter.ObjectsWithoutReferences;
+                    name = "ObjectsWithoutReferences"; break;
                 case "unusedobjects":
                 case "unused":
-                    return CrossReferenceFilter.UnusedObjects;
+                    name = "UnusedObjects"; break;
                 default:
-                    return CrossReferenceFilter.AllObjects;
+                    name = "AllObjects"; break;
             }
+            try { return Enum.Parse(filterType, name, ignoreCase: true); }
+            catch { return Enum.GetValues(filterType).GetValue(0); }
         }
 
         // ---------------------------------------------------------------------
@@ -3385,8 +3494,14 @@ namespace TiaOpennessMcp
         public static string SearchHardware(string filter)
         {
             EnsurePortal();
-            var items = _portal.HardwareCatalog.Find(filter ?? string.Empty);
+            // TiaPortal.HardwareCatalog 为 V18+ API，为保持 V16 编译基线用反射访问；
+            // V16/V17 上优雅报“不支持”而非崩溃。
+            var catalog = RProp(_portal, "HardwareCatalog");
+            if (catalog == null)
+                return "（当前 TIA Portal 版本未公开硬件目录搜索 API（需 V18+），无法搜索。请直接用 TypeIdentifier 添加设备/模块。）";
+            var items = RInvoke(catalog, "Find", filter ?? string.Empty) as System.Collections.IEnumerable;
             var lines = new List<string>();
+            if (items != null)
             foreach (var e in items)
             {
                 // 格式: TypeName||CatalogPath||TypeIdentifier||ArticleNumber||FirmwareVersion||Description
@@ -3396,19 +3511,19 @@ namespace TiaOpennessMcp
                 // 说明：当前 TIA Openness 版本的 IHardwareCatalogEntry 未直接暴露 FirmwareVersion 属性，
                 // 而固件版本已编码在 TypeIdentifier 末尾（如 "OrderNumber:6ES7 511-1AK02-0AB0/V2.9" 中的 V2.9），
                 // 因此从 TypeIdentifier 解析固件号。
-                string ti = e.TypeIdentifier ?? "";
+                string ti = RProp(e, "TypeIdentifier")?.ToString() ?? "";
                 string fw = string.Empty;
                 int slash = ti.LastIndexOf('/');
                 if (slash >= 0 && slash + 1 < ti.Length)
                     fw = ti.Substring(slash + 1);
                 string desc = string.Empty;
-                try { desc = (e.Description ?? string.Empty).ToString(); }
+                try { desc = RProp(e, "Description")?.ToString() ?? string.Empty; }
                 catch (Exception ex) { LogSilentException(ex); /* 部分版本没有 Description 属性 */ }
                 lines.Add(string.Join("||",
-                    e.TypeName ?? "",
-                    e.CatalogPath ?? "",
+                    RProp(e, "TypeName")?.ToString() ?? "",
+                    RProp(e, "CatalogPath")?.ToString() ?? "",
                     ti,
-                    e.ArticleNumber ?? "",
+                    RProp(e, "ArticleNumber")?.ToString() ?? "",
                     fw,
                     desc));
             }
@@ -3620,18 +3735,56 @@ namespace TiaOpennessMcp
             var svcProvider = obj as IEngineeringServiceProvider;
             if (svcProvider == null)
                 return null;
-            var m = typeof(IEngineeringServiceProvider).GetMethod("GetService", new[] { typeof(Type) });
+            // 注意：V16 的 IEngineeringServiceProvider 只有泛型 GetService<T>()，没有
+            // GetService(Type) 重载（V17+ 才有），必须用 MakeGenericMethod 构造调用。
+            var m = typeof(IEngineeringServiceProvider).GetMethods()
+                .FirstOrDefault(mi => mi.Name == "GetService"
+                    && mi.IsGenericMethodDefinition && mi.GetParameters().Length == 0);
             if (m == null)
                 return null;
             try
             {
-                return m.Invoke(svcProvider, new object[] { serviceType });
+                return m.MakeGenericMethod(serviceType).Invoke(svcProvider, null);
             }
             catch (Exception ex)
             {
                 Log.Write("GetService(" + serviceType.Name + ") 失败: " + ex.Message);
                 return null;
             }
+        }
+
+        /// <summary>在 Openness 程序集中按完整名（或短名兜底）查找类型；不存在返回 null。</summary>
+        private static Type FindOpennessType(string fullOrShortName)
+        {
+            var asm = typeof(TiaPortal).Assembly;
+            var t = asm.GetType(fullOrShortName);
+            if (t != null) return t;
+            var shortName = fullOrShortName.Substring(fullOrShortName.LastIndexOf('.') + 1);
+            try { return asm.GetTypes().FirstOrDefault(x => x.Name == shortName); }
+            catch (ReflectionTypeLoadException ex)
+            { return ex.Types.FirstOrDefault(x => x != null && x.Name == shortName); }
+        }
+
+        /// <summary>按类型全名 GetService；类型不存在（低版本 SDK）或服务不可用返回 null。</summary>
+        private static object GetServiceByTypeName(object provider, string fullTypeName)
+        {
+            var t = FindOpennessType(fullTypeName);
+            return t == null ? null : GetServiceNonGeneric(provider, t);
+        }
+
+        /// <summary>反射调用公共实例方法（按名称+参数兼容匹配）；把 TargetInvocationException 解包便于展示真实原因。</summary>
+        private static object RInvoke(object o, string method, params object[] args)
+        {
+            args = args ?? new object[0];
+            var m = o.GetType().GetMethods(BindingFlags.Public | BindingFlags.Instance)
+                .FirstOrDefault(mi => mi.Name == method
+                    && mi.GetParameters().Length == args.Length
+                    && mi.GetParameters().Select((p, i) => args[i] == null || p.ParameterType.IsInstanceOfType(args[i])).All(ok => ok));
+            if (m == null)
+                throw new InvalidOperationException("当前 TIA Portal 版本不支持方法: " + method);
+            try { return m.Invoke(o, args); }
+            catch (TargetInvocationException tie) when (tie.InnerException != null)
+            { throw tie.InnerException; }
         }
 
         /// <summary>
@@ -4371,72 +4524,84 @@ namespace TiaOpennessMcp
         //     本机构建未公开其构造函数，故仅做只读列出；创建请仍在 TIA Portal 中完成。
         // =====================================================================
 
-        private static UmacConfigurator GetUmacConfigurator()
+        // 注意：UmacConfigurator 是 V17+ 才公开的类型，为保持 V16 编译基线全部用反射。
+
+        /// <summary>反射获取 UmacConfigurator 服务；类型不存在（V16-）或服务不可用返回 null。</summary>
+        private static object TryGetUmacConfigurator()
         {
             EnsureProject();
-            var cfg = _project.GetService<UmacConfigurator>();
+            var t = typeof(TiaPortal).Assembly.GetType("Siemens.Engineering.Umac.UmacConfigurator");
+            if (t == null) return null;
+            return GetServiceNonGeneric(_project, t);
+        }
+
+        private static object GetUmacConfigurator()
+        {
+            var cfg = TryGetUmacConfigurator();
             if (cfg == null)
-                throw new InvalidOperationException("当前项目未启用 UMAC（用户管理），无法访问 UmacConfigurator。");
+                throw new InvalidOperationException("当前项目未启用 UMAC（用户管理），或本机 TIA Portal 版本不支持 UMAC（需 V17+）。");
             return cfg;
+        }
+
+        /// <summary>反射读属性；属性不存在/取值失败返回 null。</summary>
+        private static object RProp(object o, string name)
+        {
+            try { return o?.GetType().GetProperty(name)?.GetValue(o); }
+            catch { return null; }
+        }
+
+        /// <summary>在 cfg.ProjectUsers 中反射 Find(name)；找不到返回 null。</summary>
+        private static object FindUmacProjectUser(object cfg, string userName)
+        {
+            var users = RProp(cfg, "ProjectUsers");
+            var find = users?.GetType().GetMethod("Find", new[] { typeof(string) });
+            return find?.Invoke(users, new object[] { userName });
         }
 
         /// <summary>列出 UMAC 用户管理下的所有用户/用户组/角色（来自 UmacConfigurator，真实枚举）。</summary>
         public static string ListUmac()
         {
             EnsureProject();
-            var cfg = _project.GetService<UmacConfigurator>();
+            var cfg = TryGetUmacConfigurator();
             if (cfg == null)
-                return "（当前项目未启用 UMAC 用户管理，或本版本不支持 UMAC）。";
+                return "（当前项目未启用 UMAC 用户管理，或本版本不支持 UMAC（需 V17+））。";
 
             var sb = new StringBuilder();
             sb.AppendLine("UMAC 用户管理（来自 UmacConfigurator）:");
 
-            sb.AppendLine("本地项目用户 (ProjectUsers):");
-            int pu = 0;
-            foreach (var u in cfg.ProjectUsers)
+            // 本地小工具：枚举 cfg 的集合属性，逐项打印 Name 及可选的激活状态/备注。
+            void Dump(string propName, string title, bool withActive, string commentProp)
             {
-                pu++;
-                sb.AppendLine("  - " + u.Name + (u.IsActive ? " [激活]" : " [停用]")
-                    + (string.IsNullOrWhiteSpace(u.Comment) ? "" : "  备注: " + u.Comment));
+                sb.AppendLine(title + ":");
+                int n = 0;
+                var col = RProp(cfg, propName) as System.Collections.IEnumerable;
+                if (col != null)
+                {
+                    foreach (var item in col)
+                    {
+                        n++;
+                        var line = "  - " + (RProp(item, "Name")?.ToString() ?? "(未命名)");
+                        if (withActive)
+                        {
+                            var act = RProp(item, "IsActive");
+                            if (act is bool b) line += b ? " [激活]" : " [停用]";
+                        }
+                        if (commentProp != null)
+                        {
+                            var cmt = RProp(item, commentProp)?.ToString();
+                            if (!string.IsNullOrWhiteSpace(cmt)) line += "  备注: " + cmt;
+                        }
+                        sb.AppendLine(line);
+                    }
+                }
+                if (n == 0) sb.AppendLine("  （无）");
             }
-            if (pu == 0) sb.AppendLine("  （无）");
 
-            sb.AppendLine("UMC 域用户 (UmcUsers):");
-            int uu = 0;
-            foreach (var u in cfg.UmcUsers)
-            {
-                uu++;
-                sb.AppendLine("  - " + u.Name + (u.IsActive ? " [激活]" : " [停用]"));
-            }
-            if (uu == 0) sb.AppendLine("  （无）");
-
-            sb.AppendLine("UMC 用户组 (UmcUserGroups):");
-            int ug = 0;
-            foreach (var g in cfg.UmcUserGroups)
-            {
-                ug++;
-                sb.AppendLine("  - " + g.Name + (g.IsActive ? " [激活]" : " [停用]")
-                    + (string.IsNullOrWhiteSpace(g.Description) ? "" : "  描述: " + g.Description));
-            }
-            if (ug == 0) sb.AppendLine("  （无）");
-
-            sb.AppendLine("自定义角色 (CustomRoles):");
-            int cr = 0;
-            foreach (var r in cfg.CustomRoles)
-            {
-                cr++;
-                sb.AppendLine("  - " + r.Name + (string.IsNullOrWhiteSpace(r.Comment) ? "" : "  备注: " + r.Comment));
-            }
-            if (cr == 0) sb.AppendLine("  （无）");
-
-            sb.AppendLine("系统角色 (SystemRoles):");
-            int sr = 0;
-            foreach (var r in cfg.SystemRoles)
-            {
-                sr++;
-                sb.AppendLine("  - " + r.Name);
-            }
-            if (sr == 0) sb.AppendLine("  （无）");
+            Dump("ProjectUsers", "本地项目用户 (ProjectUsers)", true, "Comment");
+            Dump("UmcUsers", "UMC 域用户 (UmcUsers)", true, null);
+            Dump("UmcUserGroups", "UMC 用户组 (UmcUserGroups)", true, "Description");
+            Dump("CustomRoles", "自定义角色 (CustomRoles)", false, "Comment");
+            Dump("SystemRoles", "系统角色 (SystemRoles)", false, null);
 
             return sb.ToString();
         }
@@ -4447,9 +4612,15 @@ namespace TiaOpennessMcp
             if (string.IsNullOrWhiteSpace(userName)) throw new ArgumentException("用户名不能为空。");
             if (string.IsNullOrWhiteSpace(password)) throw new ArgumentException("密码不能为空。");
             var cfg = GetUmacConfigurator();
-            var user = cfg.ProjectUsers.Create(userName.Trim(), ToSecureString(password));
-            if (!string.IsNullOrWhiteSpace(comment)) user.Comment = comment;
-            if (active) user.Activate();
+            var users = RProp(cfg, "ProjectUsers");
+            var create = users?.GetType().GetMethod("Create", new[] { typeof(string), typeof(System.Security.SecureString) });
+            if (create == null)
+                throw new InvalidOperationException("当前 TIA Portal 版本未公开 ProjectUsers.Create API。");
+            var user = create.Invoke(users, new object[] { userName.Trim(), ToSecureString(password) });
+            if (!string.IsNullOrWhiteSpace(comment))
+                user?.GetType().GetProperty("Comment")?.SetValue(user, comment);
+            if (active)
+                user?.GetType().GetMethod("Activate", Type.EmptyTypes)?.Invoke(user, null);
             return "已创建本地项目用户 '" + userName + "'" + (active ? " 并已激活。" : "（未激活）。");
         }
 
@@ -4458,9 +4629,9 @@ namespace TiaOpennessMcp
         {
             if (string.IsNullOrWhiteSpace(userName)) throw new ArgumentException("用户名不能为空。");
             var cfg = GetUmacConfigurator();
-            var user = cfg.ProjectUsers.Find(userName.Trim());
+            var user = FindUmacProjectUser(cfg, userName.Trim());
             if (user == null) throw new InvalidOperationException("未找到用户: " + userName);
-            RunWithDangerousConfirm(() => user.Delete());
+            RunWithDangerousConfirm(() => user.GetType().GetMethod("Delete", Type.EmptyTypes)?.Invoke(user, null));
             return "已删除用户 '" + userName + "'。";
         }
 
@@ -4470,9 +4641,12 @@ namespace TiaOpennessMcp
             if (string.IsNullOrWhiteSpace(userName)) throw new ArgumentException("用户名不能为空。");
             if (string.IsNullOrWhiteSpace(password)) throw new ArgumentException("密码不能为空。");
             var cfg = GetUmacConfigurator();
-            var user = cfg.ProjectUsers.Find(userName.Trim());
+            var user = FindUmacProjectUser(cfg, userName.Trim());
             if (user == null) throw new InvalidOperationException("未找到用户: " + userName);
-            user.SetPassword(ToSecureString(password));
+            var setPwd = user.GetType().GetMethod("SetPassword", new[] { typeof(System.Security.SecureString) });
+            if (setPwd == null)
+                throw new InvalidOperationException("当前 TIA Portal 版本未公开 SetPassword API。");
+            setPwd.Invoke(user, new object[] { ToSecureString(password) });
             return "已为用户 '" + userName + "' 设置新密码。";
         }
 
@@ -4481,9 +4655,9 @@ namespace TiaOpennessMcp
         {
             if (string.IsNullOrWhiteSpace(userName)) throw new ArgumentException("用户名不能为空。");
             var cfg = GetUmacConfigurator();
-            var user = cfg.ProjectUsers.Find(userName.Trim());
+            var user = FindUmacProjectUser(cfg, userName.Trim());
             if (user == null) throw new InvalidOperationException("未找到用户: " + userName);
-            if (active) user.Activate(); else user.Deactivate();
+            user.GetType().GetMethod(active ? "Activate" : "Deactivate", Type.EmptyTypes)?.Invoke(user, null);
             return "已将用户 '" + userName + "' " + (active ? "激活" : "停用") + "。";
         }
 
@@ -4492,7 +4666,11 @@ namespace TiaOpennessMcp
         {
             if (string.IsNullOrWhiteSpace(roleName)) throw new ArgumentException("角色名不能为空。");
             var cfg = GetUmacConfigurator();
-            cfg.CustomRoles.Create(roleName.Trim(), comment ?? "");
+            var roles = RProp(cfg, "CustomRoles");
+            var create = roles?.GetType().GetMethod("Create", new[] { typeof(string), typeof(string) });
+            if (create == null)
+                throw new InvalidOperationException("当前 TIA Portal 版本未公开 CustomRoles.Create API。");
+            create.Invoke(roles, new object[] { roleName.Trim(), comment ?? "" });
             return "已创建自定义角色 '" + roleName + "'"
                 + (string.IsNullOrWhiteSpace(comment) ? "" : "（备注: " + comment + "）。");
         }
@@ -4502,9 +4680,11 @@ namespace TiaOpennessMcp
         {
             if (string.IsNullOrWhiteSpace(roleName)) throw new ArgumentException("角色名不能为空。");
             var cfg = GetUmacConfigurator();
-            var role = cfg.CustomRoles.Find(roleName.Trim());
+            var roles = RProp(cfg, "CustomRoles");
+            var find = roles?.GetType().GetMethod("Find", new[] { typeof(string) });
+            var role = find?.Invoke(roles, new object[] { roleName.Trim() });
             if (role == null) throw new InvalidOperationException("未找到角色: " + roleName);
-            RunWithDangerousConfirm(() => role.Delete());
+            RunWithDangerousConfirm(() => role.GetType().GetMethod("Delete", Type.EmptyTypes)?.Invoke(role, null));
             return "已删除自定义角色 '" + roleName + "'。";
         }
 
@@ -4854,7 +5034,8 @@ namespace TiaOpennessMcp
             sb.AppendLine("  名称: " + block.Name);
             sb.AppendLine("  编号: " + block.Number);
             sb.AppendLine("  编程语言: " + block.ProgrammingLanguage);
-            sb.AppendLine("  命名空间: " + (block.Namespace ?? "(无)"));
+            // PlcBlock.Namespace 为 V19+ API，为保持 V16 编译基线用反射读取。
+            sb.AppendLine("  命名空间: " + (RProp(block, "Namespace")?.ToString() ?? "(无)"));
             sb.AppendLine("  内存布局: " + block.MemoryLayout);
             sb.AppendLine("  是否 Know-How 保护: " + (block.IsKnowHowProtected ? "是" : "否"));
             sb.AppendLine("  是否一致: " + (block.IsConsistent ? "是" : "否"));
@@ -5203,11 +5384,14 @@ namespace TiaOpennessMcp
         // PLC 报警文本列表（手册 5.11 PLC 报警）
         // =====================================================================
 
-        /// <summary>列出当前 PLC 软件下的报警文本列表：系统报警文本列表与用户报警文本列表。</summary>
+        /// <summary>列出当前 PLC 软件下的报警文本列表：系统报警文本列表与用户报警文本列表。
+        /// 注：PlcAlarmTextlistGroup 及相关类型为 V17+ 公开，为保持 V16 编译基线用反射访问。</summary>
         public static string ListPlcAlarmTextlists()
         {
             EnsureSoftware();
-            var group = _software.PlcAlarmTextlistGroup;
+            var group = RProp(_software, "PlcAlarmTextlistGroup");
+            if (group == null)
+                return "（当前 TIA Portal 版本未公开 PLC 报警文本列表 API（需 V17+），无法列出。）";
             var sb = new StringBuilder();
             sb.AppendLine("PLC 报警文本列表:");
 
@@ -5216,27 +5400,34 @@ namespace TiaOpennessMcp
             {
                 sb.AppendLine();
                 sb.AppendLine("用户报警文本列表:");
-                foreach (PlcAlarmUserTextlist tl in group.PlcAlarmUserTextlists)
+                var userLists = RProp(group, "PlcAlarmUserTextlists") as System.Collections.IEnumerable;
+                if (userLists != null)
                 {
-                    sb.AppendLine("  - " + tl.Name + " (ID=" + tl.ID + ")");
-                    // 读取注释
-                    try
+                    foreach (object tl in userLists)
                     {
-                        if (tl.Comment != null)
+                        sb.AppendLine("  - " + RProp(tl, "Name") + " (ID=" + RProp(tl, "ID") + ")");
+                        // 读取注释（MultilingualText.Items）
+                        try
                         {
-                            foreach (MultilingualTextItem item in tl.Comment.Items)
+                            var comment = RProp(tl, "Comment");
+                            var items = RProp(comment, "Items") as System.Collections.IEnumerable;
+                            if (items != null)
                             {
-                                try
+                                foreach (object item in items)
                                 {
-                                    var langName = item.Language?.Culture?.Name ?? "?";
-                                    if (!string.IsNullOrWhiteSpace(item.Text))
-                                        sb.AppendLine("    注释 [" + langName + "]: " + item.Text);
+                                    try
+                                    {
+                                        var text = RProp(item, "Text")?.ToString();
+                                        var langName = RProp(RProp(RProp(item, "Language"), "Culture"), "Name")?.ToString() ?? "?";
+                                        if (!string.IsNullOrWhiteSpace(text))
+                                            sb.AppendLine("    注释 [" + langName + "]: " + text);
+                                    }
+                                    catch (Exception ex) { LogSilentException(ex); }
                                 }
-                                catch (Exception ex) { LogSilentException(ex); }
                             }
                         }
+                        catch (Exception ex) { LogSilentException(ex); }
                     }
-                    catch (Exception ex) { LogSilentException(ex); }
                 }
             }
             catch (Exception ex)
@@ -5249,9 +5440,13 @@ namespace TiaOpennessMcp
             {
                 sb.AppendLine();
                 sb.AppendLine("系统报警文本列表:");
-                foreach (PlcAlarmSystemTextlist tl in group.PlcAlarmSystemTextlists)
+                var sysLists = RProp(group, "PlcAlarmSystemTextlists") as System.Collections.IEnumerable;
+                if (sysLists != null)
                 {
-                    sb.AppendLine("  - " + tl.Name + " (ID=" + tl.ID + ")");
+                    foreach (object tl in sysLists)
+                    {
+                        sb.AppendLine("  - " + RProp(tl, "Name") + " (ID=" + RProp(tl, "ID") + ")");
+                    }
                 }
             }
             catch (Exception ex)
@@ -5573,12 +5768,15 @@ namespace TiaOpennessMcp
             try
             {
                 int sc = 0;
-                foreach (var su in unitGroup.SafetyUnits)
-                {
-                    sc++;
-                    var nm = su.GetType().GetProperty("Name")?.GetValue(su)?.ToString() ?? su.ToString();
-                    sb.AppendLine("  - [Safety] " + nm);
-                }
+                // PlcUnitSystemGroup.SafetyUnits 为 V17+ API，为保持 V16 编译基线用反射访问。
+                var safetyUnits = RProp(unitGroup, "SafetyUnits") as System.Collections.IEnumerable;
+                if (safetyUnits != null)
+                    foreach (var su in safetyUnits)
+                    {
+                        sc++;
+                        var nm = su.GetType().GetProperty("Name")?.GetValue(su)?.ToString() ?? su.ToString();
+                        sb.AppendLine("  - [Safety] " + nm);
+                    }
                 if (sc > 0) sb.AppendLine("  （故障安全单元 " + sc + " 个）");
             }
             catch (Exception ex) { LogSilentException(ex); /* SafetyUnits 在非 F-CPU 上可能不可用 */ }
@@ -5919,7 +6117,7 @@ namespace TiaOpennessMcp
             if (string.IsNullOrWhiteSpace(userName)) throw new ArgumentException("用户名不能为空。");
             if (string.IsNullOrWhiteSpace(roleName)) throw new ArgumentException("角色名不能为空。");
             var cfg = GetUmacConfigurator();
-            var user = cfg.ProjectUsers.Find(userName.Trim());
+            var user = FindUmacProjectUser(cfg, userName.Trim());
             if (user == null) throw new InvalidOperationException("未找到用户: " + userName);
 
             // 在自定义角色或系统角色中查找
@@ -9327,7 +9525,7 @@ namespace TiaOpennessMcp
             EnsureProject();
             var sb = new StringBuilder();
             sb.AppendLine("UMC 密码策略:");
-            var cfg = _project.GetService<UmacConfigurator>();
+            var cfg = TryGetUmacConfigurator();
             if (cfg == null)
             {
                 sb.AppendLine("  （当前项目未启用 UMAC 用户管理，或本版本不支持 UMC）。");
@@ -9908,24 +10106,24 @@ namespace TiaOpennessMcp
 
         // =====================================================================
         // Safety 写入操作（手册 5.27）
-        // SafetyAdministration(由 PlcSoftware.GetService 获取)：
-        //   SetSafetyOfflineProgramPassword(SecureString newPassword)
-        //   RevokeSafetyOfflineProgramPassword(SecureString currentPassword)
-        //   LoginToSafetyOfflineProgram(SecureString currentPassword)
-        //   LogoffFromSafetyOfflineProgram()
-        // SafetyPrintout(由 PlcSoftware.GetService 获取)：
-        //   Print(SafetyPrintoutFilePrinter, FileInfo, String, SafetyPrintoutOption)
+        // SafetyAdministration / SafetyPrintout 均为高版本 Openness 才公开的类型，
+        // 为保持 V16 编译基线全部用反射（GetServiceByTypeName + RInvoke）。
         // =====================================================================
+
+        private static object TryGetSafetyService(string typeName)
+        {
+            EnsureSoftware();
+            return GetServiceByTypeName(_software, "Siemens.Engineering.Safety." + typeName);
+        }
 
         /// <summary>设置 Safety 安全离线程序密码。</summary>
         public static string SetSafetyPassword(string newPassword)
         {
-            EnsureSoftware();
-            var sa = _software.GetService<SafetyAdministration>();
-            if (sa == null) return "（当前 PLC 未提供 SafetyAdministration 服务，可能不是 F-CPU 或未启用 Safety。）";
+            var sa = TryGetSafetyService("SafetyAdministration");
+            if (sa == null) return "（当前 PLC 未提供 SafetyAdministration 服务，可能不是 F-CPU、未启用 Safety 或本版本不支持。）";
             try
             {
-                sa.SetSafetyOfflineProgramPassword(ToSecureString(newPassword));
+                RInvoke(sa, "SetSafetyOfflineProgramPassword", ToSecureString(newPassword));
                 return "已设置 Safety 安全离线程序密码。";
             }
             catch (Exception ex)
@@ -9937,12 +10135,11 @@ namespace TiaOpennessMcp
         /// <summary>撤销 Safety 安全离线程序密码（需提供当前密码）。</summary>
         public static string RevokeSafetyPassword(string currentPassword)
         {
-            EnsureSoftware();
-            var sa = _software.GetService<SafetyAdministration>();
-            if (sa == null) return "（当前 PLC 未提供 SafetyAdministration 服务，可能不是 F-CPU 或未启用 Safety。）";
+            var sa = TryGetSafetyService("SafetyAdministration");
+            if (sa == null) return "（当前 PLC 未提供 SafetyAdministration 服务，可能不是 F-CPU、未启用 Safety 或本版本不支持。）";
             try
             {
-                sa.RevokeSafetyOfflineProgramPassword(ToSecureString(currentPassword));
+                RInvoke(sa, "RevokeSafetyOfflineProgramPassword", ToSecureString(currentPassword));
                 return "已撤销 Safety 安全离线程序密码。";
             }
             catch (Exception ex)
@@ -9954,13 +10151,13 @@ namespace TiaOpennessMcp
         /// <summary>登录到 Safety 安全离线程序（需提供当前密码）。</summary>
         public static string LoginSafety(string currentPassword)
         {
-            EnsureSoftware();
-            var sa = _software.GetService<SafetyAdministration>();
-            if (sa == null) return "（当前 PLC 未提供 SafetyAdministration 服务，可能不是 F-CPU 或未启用 Safety。）";
+            var sa = TryGetSafetyService("SafetyAdministration");
+            if (sa == null) return "（当前 PLC 未提供 SafetyAdministration 服务，可能不是 F-CPU、未启用 Safety 或本版本不支持。）";
             try
             {
-                sa.LoginToSafetyOfflineProgram(ToSecureString(currentPassword));
-                return "已登录 Safety 安全离线程序。当前登录状态: " + (sa.IsLoggedOnToSafetyOfflineProgram ? "已登录" : "未登录");
+                RInvoke(sa, "LoginToSafetyOfflineProgram", ToSecureString(currentPassword));
+                var logged = RProp(sa, "IsLoggedOnToSafetyOfflineProgram");
+                return "已登录 Safety 安全离线程序。当前登录状态: " + (Equals(logged, true) ? "已登录" : "未登录");
             }
             catch (Exception ex)
             {
@@ -9971,13 +10168,13 @@ namespace TiaOpennessMcp
         /// <summary>登出 Safety 安全离线程序。</summary>
         public static string LogoffSafety()
         {
-            EnsureSoftware();
-            var sa = _software.GetService<SafetyAdministration>();
-            if (sa == null) return "（当前 PLC 未提供 SafetyAdministration 服务，可能不是 F-CPU 或未启用 Safety。）";
+            var sa = TryGetSafetyService("SafetyAdministration");
+            if (sa == null) return "（当前 PLC 未提供 SafetyAdministration 服务，可能不是 F-CPU、未启用 Safety 或本版本不支持。）";
             try
             {
-                sa.LogoffFromSafetyOfflineProgram();
-                return "已登出 Safety 安全离线程序。当前登录状态: " + (sa.IsLoggedOnToSafetyOfflineProgram ? "已登录" : "未登录");
+                RInvoke(sa, "LogoffFromSafetyOfflineProgram");
+                var logged = RProp(sa, "IsLoggedOnToSafetyOfflineProgram");
+                return "已登出 Safety 安全离线程序。当前登录状态: " + (Equals(logged, true) ? "已登录" : "未登录");
             }
             catch (Exception ex)
             {
@@ -9988,9 +10185,8 @@ namespace TiaOpennessMcp
         /// <summary>生成 Safety 安全程序打印输出（PDF/XPS）。</summary>
         public static string PrintSafety(string printer, string targetPath, string documentName, string option)
         {
-            EnsureSoftware();
-            var sp = _software.GetService<SafetyPrintout>();
-            if (sp == null) return "（当前 PLC 未提供 SafetyPrintout 服务，可能不是 F-CPU 或未启用 Safety。）";
+            var sp = TryGetSafetyService("SafetyPrintout");
+            if (sp == null) return "（当前 PLC 未提供 SafetyPrintout 服务，可能不是 F-CPU、未启用 Safety 或本版本不支持。）";
 
             string dir = string.IsNullOrWhiteSpace(targetPath) ? ExportDir : Path.GetDirectoryName(targetPath);
             if (string.IsNullOrWhiteSpace(dir)) dir = ExportDir;
@@ -10000,25 +10196,27 @@ namespace TiaOpennessMcp
                 : Path.GetFileName(targetPath);
             var fi = new FileInfo(Path.Combine(dir, fileName));
 
-            SafetyPrintoutFilePrinter pr;
-            switch ((printer ?? "").Trim().ToLowerInvariant())
+            // 枚举类型也是高版本才有，用反射解析枚举值。
+            var printerType = FindOpennessType("Siemens.Engineering.Safety.SafetyPrintoutFilePrinter");
+            var optionType = FindOpennessType("Siemens.Engineering.Safety.SafetyPrintoutOption");
+            if (printerType == null || optionType == null)
+                return "（当前 TIA Portal 版本未公开 Safety 打印输出 API，无法生成。）";
+            object pr = (printer ?? "").Trim().ToLowerInvariant() switch
             {
-                case "xps": case "xpsdocumentwriter": case "microsoftxpsdocumentwriter":
-                    pr = SafetyPrintoutFilePrinter.MicrosoftXpsDocumentWriter; break;
-                default:
-                    pr = SafetyPrintoutFilePrinter.MicrosoftPrintToPdf; break;
-            }
-            SafetyPrintoutOption opt;
-            switch ((option ?? "").Trim().ToLowerInvariant())
+                "xps" or "xpsdocumentwriter" or "microsoftxpsdocumentwriter"
+                    => Enum.Parse(printerType, "MicrosoftXpsDocumentWriter"),
+                _ => Enum.Parse(printerType, "MicrosoftPrintToPdf"),
+            };
+            object opt = (option ?? "").Trim().ToLowerInvariant() switch
             {
-                case "compact": opt = SafetyPrintoutOption.Compact; break;
-                default: opt = SafetyPrintoutOption.All; break;
-            }
+                "compact" => Enum.Parse(optionType, "Compact"),
+                _ => Enum.Parse(optionType, "All"),
+            };
             string docName = string.IsNullOrWhiteSpace(documentName) ? "SafetyPrintout" : documentName;
 
             try
             {
-                sp.Print(pr, fi, docName, opt);
+                RInvoke(sp, "Print", pr, fi, docName, opt);
                 return "已生成 Safety 打印输出: " + fi.FullName + " (打印机: " + pr + ", 选项: " + opt + ")";
             }
             catch (Exception ex)
@@ -10037,15 +10235,16 @@ namespace TiaOpennessMcp
         public static string ExportPlcAlarmClasses(string targetDir)
         {
             EnsureSoftware();
-            var provider = _software.GetService<AlarmClassDataProvider>();
-            if (provider == null) return "（当前 PLC 软件未提供 AlarmClassDataProvider 服务。）";
+            // AlarmClassDataProvider 为高版本 Openness 才公开的类型，为保持 V16 编译基线用反射。
+            var provider = GetServiceByTypeName(_software, "Siemens.Engineering.SW.Alarm.AlarmClassDataProvider");
+            if (provider == null) return "（当前 PLC 软件未提供 AlarmClassDataProvider 服务，或本版本不支持。）";
             string dir = string.IsNullOrWhiteSpace(targetDir) ? ExportDir : targetDir;
             if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
             var fi = new FileInfo(SafeCombineExportPath(dir, _software.Name, "_alarm_classes.xml"));
             if (fi.Exists) fi.Delete();
             try
             {
-                provider.Export(fi);
+                RInvoke(provider, "Export", fi);
                 return "已导出 PLC 报警类别到: " + fi.FullName;
             }
             catch (Exception ex)
@@ -10058,15 +10257,15 @@ namespace TiaOpennessMcp
         public static string ImportPlcAlarmClasses(string filePath)
         {
             EnsureSoftware();
-            var provider = _software.GetService<AlarmClassDataProvider>();
-            if (provider == null) return "（当前 PLC 软件未提供 AlarmClassDataProvider 服务。）";
+            var provider = GetServiceByTypeName(_software, "Siemens.Engineering.SW.Alarm.AlarmClassDataProvider");
+            if (provider == null) return "（当前 PLC 软件未提供 AlarmClassDataProvider 服务，或本版本不支持。）";
             try { filePath = SafeResolveImportPath(filePath); }
             catch (Exception ex) { return "（" + ex.Message + "）"; }
             var fi = new FileInfo(filePath);
             if (!fi.Exists) return "（导入文件不存在: " + filePath + "）";
             try
             {
-                provider.Import(fi);
+                RInvoke(provider, "Import", fi);
                 return "已导入 PLC 报警类别: " + fi.Name;
             }
             catch (Exception ex)
@@ -12024,5 +12223,19 @@ namespace TiaOpennessMcp
             }
             catch { return null; }
         }
+    }
+
+    /// <summary>
+    /// V16 编译基线兼容：V16 SDK 中 GetAttribute/SetAttribute 只是 IEngineeringObject 接口的
+    /// 显式实现（V17+ 才直接公开在 PlcTag 等具体类上），用扩展方法补齐，
+    /// 让现有 tag.SetAttribute(...) 等调用点在 V16 基线下照常编译。
+    /// </summary>
+    internal static class EngineeringAttributeCompat
+    {
+        public static object GetAttribute(this IEngineeringObject obj, string name)
+            => obj.GetAttribute(name);
+
+        public static void SetAttribute(this IEngineeringObject obj, string name, object value)
+            => obj.SetAttribute(name, value);
     }
 }

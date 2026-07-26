@@ -4,7 +4,10 @@
     解析优先级：
       1. 环境变量 OPENNESS_SDK_DIR（推荐：在系统/用户环境变量里设一次，仓库无需改动）
       2. 本仓库根目录下的 Directory.Build.props.local（本机专用，已 gitignore）
-      3. 下方兜底默认路径（Portal V18）
+      3. 兜底：自动扫描本机已安装的 Portal Vxx，选【最低】版本作为编译基线。
+         重要：编译基线必须是本机支持的最低版本（如 V16），才能保证编出的 IL
+         在低版本运行时不会因缺 ProjectBase 等新基类/新类型抛 TypeLoadException；
+         高版本专属功能在代码中一律用反射访问。
     各项目通过 $(OpennessDir) 引用 Siemens.Engineering.dll。
   -->
   <PropertyGroup>
@@ -19,8 +22,16 @@
   -->
   <Import Project="Directory.Build.props.local" Condition="Exists('Directory.Build.props.local')" />
 
+  <!-- 3) 兜底：按版本从低到高依次探测，命中即停（Condition 只在 OpennessDir 仍为空时生效），
+       从而实现“本机最低版本优先”的编译基线。 -->
   <PropertyGroup>
-    <!-- 3) 兜底默认 -->
+    <OpennessDir Condition="'$(OpennessDir)' == '' AND Exists('C:\Program Files\Siemens\Automation\Portal V15_1\PublicAPI\V15.1\Siemens.Engineering.dll')">C:\Program Files\Siemens\Automation\Portal V15_1\PublicAPI\V15.1</OpennessDir>
+    <OpennessDir Condition="'$(OpennessDir)' == '' AND Exists('C:\Program Files\Siemens\Automation\Portal V16\PublicAPI\V16\Siemens.Engineering.dll')">C:\Program Files\Siemens\Automation\Portal V16\PublicAPI\V16</OpennessDir>
+    <OpennessDir Condition="'$(OpennessDir)' == '' AND Exists('C:\Program Files\Siemens\Automation\Portal V17\PublicAPI\V17\Siemens.Engineering.dll')">C:\Program Files\Siemens\Automation\Portal V17\PublicAPI\V17</OpennessDir>
+    <OpennessDir Condition="'$(OpennessDir)' == '' AND Exists('C:\Program Files\Siemens\Automation\Portal V18\PublicAPI\V18\Siemens.Engineering.dll')">C:\Program Files\Siemens\Automation\Portal V18\PublicAPI\V18</OpennessDir>
+    <OpennessDir Condition="'$(OpennessDir)' == '' AND Exists('C:\Program Files\Siemens\Automation\Portal V19\PublicAPI\V19\Siemens.Engineering.dll')">C:\Program Files\Siemens\Automation\Portal V19\PublicAPI\V19</OpennessDir>
+    <OpennessDir Condition="'$(OpennessDir)' == '' AND Exists('C:\Program Files\Siemens\Automation\Portal V20\PublicAPI\V20\Siemens.Engineering.dll')">C:\Program Files\Siemens\Automation\Portal V20\PublicAPI\V20</OpennessDir>
+    <!-- 本机一个都没装时的最后兜底（保持旧默认，报错信息更可读） -->
     <OpennessDir Condition="'$(OpennessDir)' == ''">C:\Program Files\Siemens\Automation\Portal V18\PublicAPI\V18</OpennessDir>
   </PropertyGroup>
 
