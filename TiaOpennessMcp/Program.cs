@@ -118,6 +118,23 @@ namespace TiaOpennessMcp
             return t.HasValue && t.Value.major == major && t.Value.minor == minor;
         }
 
+        /// <summary>SimaticML 文档应声明的 Engineering version 字符串（如 "V16" / "V15.1"）。
+        /// 优先级：已加载内核版本(LoadedVersion，导入就是它执行的) &gt; 目标版本(Target) &gt; 历史默认 V18。
+        /// 背景：XML 声明版本高于目标 Portal 会被 Import 拒收（老进新可以、新进老不行），
+        /// 硬编码 V18 会导致 V16/V17 环境导入 LAD/DB 块失败，故改为跟随实际内核。
+        /// 实际导入时 Siemens.Engineering 必已加载，LoadedVersion 几乎总是命中；
+        /// 兜底 V18 仅为保持无法探测时的历史行为不变。</summary>
+        public static string EngineeringVersionString
+        {
+            get
+            {
+                var v = LoadedVersion ?? Target;
+                if (v.HasValue)
+                    return "V" + v.Value.major + (v.Value.minor > 0 ? "." + v.Value.minor : "");
+                return "V18";
+            }
+        }
+
         /// <summary>候选版本排序比较器：优先精确匹配目标版本，否则版本号高者优先。供 List.Sort 使用。</summary>
         public static int Compare((int major, int minor) a, (int major, int minor) b)
         {

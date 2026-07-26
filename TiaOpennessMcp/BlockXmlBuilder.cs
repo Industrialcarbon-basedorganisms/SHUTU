@@ -11,8 +11,8 @@ namespace TiaOpennessMcp
     /// </summary>
     public static class BlockXmlBuilder
     {
-        // Match the installed TIA Portal / Openness version.
-        private const string EngineeringVersion = "V18";
+        // 文档声明的 Engineering 版本跟随实际加载的 Openness 内核（硬编码 V18 会让 V16/V17 拒收导入）。
+        private static string EngineeringVersion => OpennessVersionPreference.EngineeringVersionString;
 
         public static string BuildGlobalDb(string name, int? number, bool optimized,
             List<(string Name, string Datatype, string DefaultValue, string Comment)> members)

@@ -21,9 +21,23 @@ namespace TiaOpennessMcp
     /// </summary>
     public static class LadXmlBuilder
     {
-        private const string EngineeringVersion = "V18";
+        // 文档声明的 Engineering 版本跟随实际加载的 Openness 内核（第 0 步修复：
+        // 硬编码 V18 会让 V16/V17 环境拒收导入，新进老不行、老进新可以）。
+        private static string EngineeringVersion => OpennessVersionPreference.EngineeringVersionString;
         private const string FlgNetNs = "http://www.siemens.com/automation/Openness/SW/NetworkSource/FlgNet/v4";
-        private const string InterfaceNs = "http://www.siemens.com/automation/Openness/SW/Interface/v5";
+        // Interface 命名空间随 TIA 版本变化（V16 真实导出样本 FB_Sample_Basic.xml 确认为 v4，
+        // V18 真实导出为 v5）：≤V16 用 v4，V17+ 用 v5。硬编码 v5 会被 V16 导入拒收。
+        private static string InterfaceNs
+        {
+            get
+            {
+                var v = OpennessVersionPreference.LoadedVersion ?? OpennessVersionPreference.Target;
+                int major = v.HasValue ? v.Value.major : 18;
+                return major <= 16
+                    ? "http://www.siemens.com/automation/Openness/SW/Interface/v4"
+                    : "http://www.siemens.com/automation/Openness/SW/Interface/v5";
+            }
+        }
 
         // ---- 模型 -------------------------------------------------------------
 
@@ -172,8 +186,8 @@ namespace TiaOpennessMcp
             sb.AppendLine("  <SW.Blocks." + blockType + " ID=\"0\">");
             sb.AppendLine("    <AttributeList>");
 
-            // 接口（Interface/Sections 需要 xmlns 命名空间声明，否则 Blocks.Import 会报错）
-            sb.AppendLine("      <Interface><Sections xmlns=\"http://www.siemens.com/automation/Openness/SW/Interface/v5\">");
+            // 接口（Interface/Sections 需要 xmlns 命名空间声明，且版本必须与目标 TIA 匹配，否则 Blocks.Import 会报错）
+            sb.AppendLine("      <Interface><Sections xmlns=\"" + InterfaceNs + "\">");
             foreach (var kv in sections)
             {
                 var members = kv.Value ?? new List<LadMember>();
